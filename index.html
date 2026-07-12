@@ -27,7 +27,6 @@
     min-height: 100%;
     color: var(--text);
     font-family: "Trebuchet MS", Verdana, sans-serif;
-    image-rendering: pixelated;
     background:
       linear-gradient(180deg, #5d4bb3 0 12%, #34216d 12% 26%, #24154a 26% 100%);
   }
@@ -77,7 +76,7 @@
     font-weight: 900;
     text-shadow: 2px 2px 0 #12091f;
   }
-  .lobby-grid, .controls, .tower-list, .player-grid { display: grid; gap: 8px; }
+  .lobby-grid, .controls, .tower-list, .player-grid, .level-grid { display: grid; gap: 8px; }
   .lobby-grid { grid-template-columns: 1fr auto auto; align-items: center; }
   input {
     width: 100%; border: 3px solid var(--border); background: #1f123f;
@@ -113,8 +112,7 @@
   }
   canvas {
     width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none;
-    image-rendering: pixelated;
-    image-rendering: crisp-edges;
+    image-rendering: auto;
   }
   .overlay {
     position: absolute; inset: 0; display: none; place-items: center; background: rgba(18,9,33,.78); padding: 20px;
@@ -155,8 +153,16 @@
   .small-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .hint-list { color: #d5c78f; font-size: .7rem; line-height: 1.55; margin-top: 9px; }
   .room-pill { font-weight: 900; color: #fff2d5; text-shadow: 1px 1px 0 #12091f; }
+  .level-grid { grid-template-columns: 1fr 1fr; margin-top: 10px; }
+  .level-card { border: 3px solid var(--border); background: rgba(255,255,255,.05); padding: 10px; cursor: pointer; min-height: 118px; }
+  .level-card.selected { box-shadow: 0 0 0 2px #ffe59f; background: rgba(255,217,106,.12); }
+  .level-card.locked { opacity: .55; cursor: not-allowed; }
+  .level-head { display:flex; justify-content:space-between; gap:8px; font-weight:900; }
+  .level-meta { color: var(--paper); font-size: .72rem; margin-top: 4px; }
+  .level-theme { margin-top: 8px; font-size: .74rem; color: #fff0a3; }
+  .level-lock { margin-top: 8px; font-size: .7rem; color: #ffd0d0; }
   @media (max-width: 980px) { .topbar, .main { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(3, 1fr); } .player-grid { grid-template-columns: 1fr 1fr; } }
-  @media (max-width: 620px) { body { padding: 8px; } .stats { grid-template-columns: repeat(2, 1fr); } .controls, .lobby-grid, .player-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 620px) { body { padding: 8px; } .stats { grid-template-columns: repeat(2, 1fr); } .controls, .lobby-grid, .player-grid, .level-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -182,7 +188,9 @@
         <button id="copyRoomBtn" disabled>Copy Code</button>
         <div class="message" style="margin:0; min-height:auto;">Room: <span id="roomCode" class="room-pill">—</span></div>
       </div>
-      <div id="connectionMessage" class="message">Create a room or join one with a code.</div>
+      <div class="section-title" style="margin-top:12px;">Campaign Levels</div>
+      <div id="levelGrid" class="level-grid"></div>
+      <div id="connectionMessage" class="message">Choose a level, then create a room or join one with a code.</div>
     </section>
 
     <section class="panel">
@@ -277,6 +285,8 @@
   const ROWS = 12;
   const CELL = W / COLS;
 
+  const PROGRESS_KEY = 'kingsMarchUnlockedLevels';
+
   const towerTypes = {
     archer: { name: 'Archer Keep', cost: 90, damage: 13, range: 185, rate: 2.35, color: '#e9c46a', barrel: '#8b5a2b', trait: 'Long range' },
     ballista: { name: 'Ballista Post', cost: 155, damage: 44, range: 160, rate: 0.72, color: '#cf8a54', barrel: '#6d4322', trait: 'Heavy bolts' },
@@ -287,10 +297,12 @@
   };
 
   const MAPS = {
-    kingsroad: { id: 'kingsroad', name: "King's Road", lanes: [ [[-1,1],[4,1],[4,5],[9,5],[9,3],[14,3],[14,6],[17,6],[17,5],[20,5]], [[-1,9],[5,9],[5,7],[10,7],[10,8],[14,8],[14,6],[17,6],[17,5],[20,5]] ] },
-    riverbend: { id: 'riverbend', name: 'River Bend', lanes: [ [[-1,2],[3,2],[3,4],[8,4],[8,6],[12,6],[12,5],[16,5],[16,4],[20,4]], [[-1,10],[4,10],[4,8],[9,8],[9,6],[12,6],[12,5],[16,5],[16,4],[20,4]] ] },
-    highpass: { id: 'highpass', name: 'High Pass', lanes: [ [[-1,1],[5,1],[5,3],[10,3],[10,5],[14,5],[14,4],[18,4],[18,5],[20,5]], [[-1,10],[6,10],[6,8],[11,8],[11,6],[14,6],[14,5],[18,5],[18,5],[20,5]] ] }
+    forest_frontier: { id: 'forest_frontier', name: 'Forest Frontier', theme: 'forest', difficulty: 'Easy', difficultyRank: 1, maxWaves: 4, lanes: [ [[-1,1],[4,1],[4,5],[9,5],[9,3],[14,3],[14,6],[17,6],[17,5],[20,5]], [[-1,9],[5,9],[5,7],[10,7],[10,8],[14,8],[14,6],[17,6],[17,5],[20,5]] ] },
+    riverbend: { id: 'riverbend', name: 'River Bend', theme: 'water', difficulty: 'Normal', difficultyRank: 2, maxWaves: 5, lanes: [ [[-1,2],[3,2],[3,4],[8,4],[8,6],[12,6],[12,5],[16,5],[16,4],[20,4]], [[-1,10],[4,10],[4,8],[9,8],[9,6],[12,6],[12,5],[16,5],[16,4],[20,4]] ] },
+    highpass: { id: 'highpass', name: 'High Pass', theme: 'mountain', difficulty: 'Hard', difficultyRank: 3, maxWaves: 6, lanes: [ [[-1,1],[5,1],[5,3],[10,3],[10,5],[14,5],[14,4],[18,4],[18,5],[20,5]], [[-1,10],[6,10],[6,8],[11,8],[11,6],[14,6],[14,5],[18,5],[18,5],[20,5]] ] },
+    ember_falls: { id: 'ember_falls', name: 'Ember Falls', theme: 'lava', difficulty: 'Brutal', difficultyRank: 4, maxWaves: 7, lanes: [ [[-1,2],[4,2],[4,4],[8,4],[8,2],[13,2],[13,7],[17,7],[17,5],[20,5]], [[-1,9],[5,9],[5,7],[9,7],[9,9],[13,9],[13,7],[17,7],[17,5],[20,5]] ] }
   };
+  const LEVEL_ORDER = Object.values(MAPS).sort((a, b) => a.difficultyRank - b.difficultyRank).map(level => level.id);
 
   function buildLaneRuntime(gridPath) {
     const pathPoints = gridPath.map(([gx, gy]) => ({ x: gx * CELL + CELL / 2, y: gy * CELL + CELL / 2 }));
@@ -308,7 +320,7 @@
   }
 
   function createMapRuntime(mapId) {
-    const map = MAPS[mapId] || MAPS.kingsroad;
+    const map = MAPS[mapId] || MAPS.forest_frontier;
     const lanes = map.lanes.map(buildLaneRuntime);
     const pathCells = new Set();
     for (const lane of lanes) for (const cell of lane.pathCells) pathCells.add(cell);
@@ -322,6 +334,7 @@
     joinRoomBtn: document.getElementById('joinRoomBtn'),
     copyRoomBtn: document.getElementById('copyRoomBtn'),
     roomCode: document.getElementById('roomCode'),
+    levelGrid: document.getElementById('levelGrid'),
     connectionMessage: document.getElementById('connectionMessage'),
     lives: document.getElementById('lives'),
     wave: document.getElementById('wave'),
@@ -367,12 +380,67 @@
   let selectedBuild = null;
   let selectedTowerId = null;
   let hoveredCell = null;
-  let currentMap = createMapRuntime('kingsroad');
+  let currentMap = createMapRuntime('forest_frontier');
+  let selectedLevelId = 'forest_frontier';
+  let unlockedLevels = [];
   let audioEnabled = true;
   let audioCtx = null;
   let previousState = null;
 
   function setConnectionMessage(text) { ui.connectionMessage.textContent = text; }
+  function loadProgress() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '[]');
+      unlockedLevels = Array.isArray(saved) && saved.length ? saved : ['forest_frontier'];
+    } catch {
+      unlockedLevels = ['forest_frontier'];
+    }
+    if (!unlockedLevels.includes('forest_frontier')) unlockedLevels.unshift('forest_frontier');
+  }
+
+  function saveProgress() {
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(unlockedLevels));
+  }
+
+  function isUnlocked(levelId) {
+    return unlockedLevels.includes(levelId);
+  }
+
+  function nextLevelId(levelId) {
+    const index = LEVEL_ORDER.indexOf(levelId);
+    return index >= 0 ? LEVEL_ORDER[index + 1] || null : null;
+  }
+
+  function unlockLevel(levelId) {
+    if (!levelId || isUnlocked(levelId)) return;
+    unlockedLevels.push(levelId);
+    saveProgress();
+    renderLevelCards();
+  }
+
+  function renderLevelCards() {
+    ui.levelGrid.innerHTML = LEVEL_ORDER.map(levelId => {
+      const level = MAPS[levelId];
+      const unlocked = isUnlocked(levelId);
+      const selected = selectedLevelId === levelId;
+      return `
+        <button class="level-card ${selected ? 'selected' : ''} ${unlocked ? '' : 'locked'}" data-level="${levelId}" ${unlocked ? '' : 'disabled'}>
+          <div class="level-head"><span>${level.name}</span><span>${level.difficulty}</span></div>
+          <div class="level-meta">${level.maxWaves} waves · ${level.theme}</div>
+          <div class="level-theme">Theme: ${level.theme}</div>
+          ${unlocked ? '' : '<div class="level-lock">Locked — clear previous level</div>'}
+        </button>`;
+    }).join('');
+    [...ui.levelGrid.querySelectorAll('.level-card')].forEach(card => {
+      card.addEventListener('click', () => {
+        const levelId = card.dataset.level;
+        if (!isUnlocked(levelId)) return;
+        selectedLevelId = levelId;
+        setConnectionMessage(`Selected ${MAPS[levelId].name} — ${MAPS[levelId].difficulty}.`);
+        renderLevelCards();
+      });
+    });
+  }
   function send(message) { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message)); }
   function myPlayer() { return state.players.find(player => player.id === myId) || null; }
   function normalizeColor(color) { return color || '#fff2d5'; }
@@ -434,7 +502,14 @@
     if ((nextState.enemies?.length || 0) < (previousState.enemies?.length || 0) && !(nextKills > prevKills)) playSfx('hit');
     if (nextState.kingdom.paused !== previousState.kingdom.paused) playSfx('pause');
     if (nextState.kingdom.speed !== previousState.kingdom.speed) playSfx('speed');
-    if (nextState.kingdom.gameOver && !previousState.kingdom.gameOver) playSfx('gameover');
+    if (nextState.kingdom.gameOver && !previousState.kingdom.gameOver) {
+      if (nextState.kingdom.result === 'victory') {
+        unlockLevel(nextLevelId(nextState.mapId));
+        playSfx('wave');
+      } else {
+        playSfx('gameover');
+      }
+    }
     previousState = JSON.parse(JSON.stringify(nextState));
   }
 
@@ -455,7 +530,7 @@
         myId = msg.me;
         state = msg.state;
         inspectStateChanges(state);
-        currentMap = createMapRuntime(state.mapId || 'kingsroad');
+        currentMap = createMapRuntime(state.mapId || 'forest_frontier');
         ui.roomCode.textContent = roomCode || '—';
         ui.roomInput.value = roomCode || ui.roomInput.value;
         ui.copyRoomBtn.disabled = !roomCode;
@@ -467,7 +542,7 @@
   function createRoom() {
     connect();
     const name = ui.nameInput.value.trim() || 'Player';
-    const fire = () => send({ type: 'create_room', name });
+    const fire = () => send({ type: 'create_room', name, levelId: selectedLevelId });
     if (ws.readyState === WebSocket.OPEN) fire();
     else ws.addEventListener('open', fire, { once: true });
   }
@@ -597,6 +672,7 @@
     ui.myName.textContent = me ? me.name : '—';
     ui.myGold.textContent = me ? me.gold.toLocaleString() : '0';
     ui.gameMessage.textContent = state.message || '';
+    if (!roomCode) renderLevelCards();
 
     const connected = !!myId;
     ui.startWaveBtn.disabled = !connected || state.kingdom.waveActive || state.kingdom.gameOver;
@@ -619,8 +695,14 @@
 
     if (state.kingdom.gameOver) {
       const top = [...state.players].sort((a, b) => (b.score + b.kills * 30) - (a.score + a.kills * 30))[0];
-      ui.overlayTitle.textContent = 'The Gate Has Fallen';
-      ui.overlayText.textContent = `You survived to wave ${state.kingdom.wave} and earned ${state.kingdom.score.toLocaleString()} renown.${top ? ` ${top.name} led with ${top.kills} kills.` : ''}`;
+      if (state.kingdom.result === 'victory') {
+        ui.overlayTitle.textContent = 'Victory!';
+        const next = nextLevelId(state.mapId);
+        ui.overlayText.textContent = `You cleared ${state.mapName} on ${state.mapDifficulty} difficulty and earned ${state.kingdom.score.toLocaleString()} renown.${next ? ` ${MAPS[next].name} is now unlocked.` : ' You have conquered every frontier.'}`;
+      } else {
+        ui.overlayTitle.textContent = 'The Gate Has Fallen';
+        ui.overlayText.textContent = `You survived to wave ${state.kingdom.wave} and earned ${state.kingdom.score.toLocaleString()} renown.${top ? ` ${top.name} led with ${top.kills} kills.` : ''}`;
+      }
       ui.overlay.classList.add('show');
     } else {
       ui.overlay.classList.remove('show');
@@ -650,61 +732,104 @@
   }
 
   function drawBackground() {
-    ctx.fillStyle = currentMap.id === 'highpass' ? '#7cc8ff' : '#6dcbff';
-    ctx.fillRect(0, 0, W, H * 0.42);
-    drawPixelRect(0, H * 0.42, W, H * 0.14, currentMap.id === 'highpass' ? '#b6ef88' : '#9ae36f');
-    drawPixelRect(0, H * 0.56, W, H * 0.44, currentMap.id === 'riverbend' ? '#4c9440' : '#4f9a3d');
-
-    for (let i = 0; i < 14; i++) {
-      const x = (i * 77) % W;
-      drawPixelRect(x, 42 + (i % 3) * 9, 34, 10, '#dff8ff');
-      drawPixelRect(x + 10, 34 + (i % 3) * 9, 22, 10, '#dff8ff');
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    if (currentMap.id === 'ember_falls') {
+      sky.addColorStop(0, '#47211f');
+      sky.addColorStop(.55, '#9a4a28');
+      sky.addColorStop(1, '#e2a15b');
+    } else if (currentMap.id === 'highpass') {
+      sky.addColorStop(0, '#b9d6f2');
+      sky.addColorStop(.55, '#87b7de');
+      sky.addColorStop(1, '#dbe8f2');
+    } else if (currentMap.id === 'riverbend') {
+      sky.addColorStop(0, '#bfe3ef');
+      sky.addColorStop(.55, '#8cc0d0');
+      sky.addColorStop(1, '#dcefe8');
+    } else {
+      sky.addColorStop(0, '#c7ddf5');
+      sky.addColorStop(.55, '#8fb7d8');
+      sky.addColorStop(1, '#e9e0cf');
     }
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    for (let i = 0; i < 8; i++) {
+      const cx = 120 + i * 210 + (i % 2) * 40;
+      const cy = 85 + (i % 3) * 22;
+      ctx.fillStyle = 'rgba(255,255,255,.65)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+      ctx.arc(cx + 26, cy + 5, 28, 0, Math.PI * 2);
+      ctx.arc(cx - 24, cy + 10, 24, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const ground = ctx.createLinearGradient(0, H * .35, 0, H);
+    ground.addColorStop(0, currentMap.id === 'ember_falls' ? '#7a4b28' : currentMap.id === 'highpass' ? '#9db67a' : '#94b36d');
+    ground.addColorStop(1, currentMap.id === 'ember_falls' ? '#3b1b12' : currentMap.id === 'riverbend' ? '#406f35' : '#486f31');
+    ctx.fillStyle = ground;
+    ctx.fillRect(0, H * .34, W, H * .66);
 
     for (let row = 0; row < ROWS; row++) {
       for (let col = 0; col < COLS; col++) {
         if (currentMap.pathCells.has(`${col},${row}`)) continue;
         const x = col * CELL;
         const y = row * CELL;
-        const grassA = currentMap.id === 'highpass' ? '#7bc35f' : currentMap.id === 'riverbend' ? '#68b252' : '#6cbb54';
-        const grassB = currentMap.id === 'highpass' ? '#70b154' : currentMap.id === 'riverbend' ? '#5ba34a' : '#63ab4c';
-        drawPixelRect(x, y, CELL, CELL, (row + col) % 2 === 0 ? grassA : grassB);
-        drawPixelRect(x + 6, y + 6, 8, 8, 'rgba(255,255,255,.08)');
-        drawPixelRect(x + CELL - 18, y + CELL - 18, 10, 10, 'rgba(0,0,0,.08)');
+        ctx.fillStyle = (row + col) % 2 === 0 ? 'rgba(89,127,60,.22)' : 'rgba(116,154,83,.16)';
+        ctx.fillRect(x, y, CELL, CELL);
+        ctx.fillStyle = 'rgba(255,255,255,.06)';
+        ctx.beginPath();
+        ctx.arc(x + 18, y + 16, 6, 0, Math.PI * 2);
+        ctx.arc(x + 42, y + 30, 4, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
 
-    if (currentMap.id === 'kingsroad') {
-      for (const [gx, gy] of [[1,8],[4,8],[7,8],[11,1],[12,2],[14,8]]) {
-        const x = gx * CELL + 14;
-        const y = gy * CELL + 20;
-        drawPixelRect(x, y + 10, 18, 10, '#2c5d28');
-        drawPixelRect(x + 4, y, 10, 12, '#3f7731');
+    const treeClusters = currentMap.id === 'riverbend'
+      ? [[1,9],[2,9],[6,1],[7,1],[14,10],[15,10],[17,7]]
+      : currentMap.id === 'highpass'
+      ? [[1,1],[2,1],[6,10],[7,10],[12,10],[18,1]]
+      : [[2,9],[5,9],[8,9],[12,1],[15,2],[18,9]];
+    for (const [gx, gy] of treeClusters) {
+      const x = gx * CELL + CELL * .45;
+      const y = gy * CELL + CELL * .56;
+      ctx.fillStyle = '#5e4124';
+      ctx.fillRect(x - 4, y + 6, 8, 20);
+      ctx.fillStyle = currentMap.id === 'highpass' ? '#5e8248' : '#3f6b30';
+      ctx.beginPath();
+      ctx.arc(x, y, 18, 0, Math.PI * 2);
+      ctx.arc(x - 12, y + 4, 14, 0, Math.PI * 2);
+      ctx.arc(x + 12, y + 6, 13, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (currentMap.id === 'riverbend') {
+      for (const [gx, gy] of [[0,8],[1,8],[6,0],[7,0],[13,10],[14,10]]) {
+        const x = gx * CELL + 4;
+        const y = gy * CELL + 16;
+        ctx.fillStyle = '#4d95b8';
+        ctx.beginPath();
+        ctx.roundRect(x, y, CELL - 8, 28, 12);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.35)';
+        ctx.beginPath();
+        ctx.moveTo(x + 8, y + 9);
+        ctx.lineTo(x + CELL - 16, y + 9);
+        ctx.moveTo(x + 16, y + 18);
+        ctx.lineTo(x + CELL - 24, y + 18);
+        ctx.stroke();
       }
-      for (const [gx, gy] of [[5,1],[8,5],[15,8]]) {
-        drawPixelRect(gx * CELL + 12, gy * CELL + 18, 20, 20, '#a6a0b8', '#12091f');
-        drawPixelRect(gx * CELL + 18, gy * CELL + 8, 8, 10, '#c9c3d9', '#12091f');
-      }
-    } else if (currentMap.id === 'riverbend') {
-      for (const [gx, gy] of [[0,8],[1,8],[6,0],[7,0],[13,9],[14,9]]) {
-        drawPixelRect(gx * CELL + 6, gy * CELL + 16, CELL - 12, 24, '#4fa7d8', '#12091f');
-        drawPixelRect(gx * CELL + 12, gy * CELL + 22, CELL - 24, 10, '#9be7ff');
-      }
-      for (const [gx, gy] of [[9,0],[10,0],[9,9],[10,9],[15,6]]) {
-        const x = gx * CELL + 18;
-        const y = gy * CELL + 20;
-        drawPixelRect(x, y + 8, 14, 12, '#2c5d28');
-        drawPixelRect(x + 10, y, 14, 12, '#3f7731');
-      }
-    } else if (currentMap.id === 'highpass') {
-      for (const [gx, gy] of [[0,0],[1,0],[2,0],[12,9],[13,9],[15,0]]) {
-        drawPixelRect(gx * CELL + 8, gy * CELL + 10, CELL - 16, CELL - 20, '#8f8a9b', '#12091f');
-        drawPixelRect(gx * CELL + 18, gy * CELL + 18, 12, 10, '#c9c3d9');
-      }
-      for (const [gx, gy] of [[5,8],[6,8],[10,8],[11,8],[15,8]]) {
-        drawPixelRect(gx * CELL + 20, gy * CELL + 14, 8, 22, '#6f4f2c');
-        drawPixelRect(gx * CELL + 10, gy * CELL + 4, 28, 14, '#3f7731');
-      }
+    }
+
+    const ruins = currentMap.id === 'forest_frontier' ? [[6,1],[10,6],[18,9]] : currentMap.id === 'highpass' ? [[2,2],[14,10],[18,2]] : currentMap.id === 'ember_falls' ? [[7,2],[12,8],[18,3]] : [[9,1],[10,10],[17,8]];
+    for (const [gx, gy] of ruins) {
+      const x = gx * CELL + 16;
+      const y = gy * CELL + 18;
+      ctx.fillStyle = '#8f8c90';
+      ctx.fillRect(x, y, 22, 24);
+      ctx.fillRect(x + 8, y - 12, 10, 12);
+      ctx.strokeStyle = '#645f64';
+      ctx.strokeRect(x, y, 22, 24);
     }
   }
 
@@ -715,31 +840,57 @@
   }
 
   function drawPath() {
-    ctx.lineCap = 'butt';
-    ctx.lineJoin = 'miter';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
     for (const lane of currentMap.lanes) {
-      ctx.strokeStyle = '#4f341d'; ctx.lineWidth = CELL * .92; tracePath(lane); ctx.stroke();
-      ctx.strokeStyle = '#b5844c'; ctx.lineWidth = CELL * .76; tracePath(lane); ctx.stroke();
-      ctx.strokeStyle = '#d9b56f'; ctx.lineWidth = CELL * .56; tracePath(lane); ctx.stroke();
+      ctx.strokeStyle = 'rgba(74,54,34,.35)';
+      ctx.lineWidth = CELL * .98;
+      tracePath(lane);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#8d6a43';
+      ctx.lineWidth = CELL * .82;
+      tracePath(lane);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#b89468';
+      ctx.lineWidth = CELL * .62;
+      tracePath(lane);
+      ctx.stroke();
+
       for (let i = 0; i < lane.pathPoints.length - 1; i++) {
         const a = lane.pathPoints[i];
         const b = lane.pathPoints[i + 1];
-        const steps = 9;
+        const steps = 10;
         for (let s = 0; s <= steps; s++) {
           const t = s / steps;
           const x = a.x + (b.x - a.x) * t;
           const y = a.y + (b.y - a.y) * t;
-          drawPixelRect(x - 4, y - 4, 8, 8, s % 2 ? '#8f663d' : '#c89b5e');
+          ctx.fillStyle = s % 2 ? '#c9aa82' : '#9e7954';
+          ctx.beginPath();
+          ctx.ellipse(x, y, 7, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
     }
 
     const gate = currentMap.lanes[0].pathPoints[currentMap.lanes[0].pathPoints.length - 1];
-    drawPixelRect(W - 60, gate.y - 84, 52, 168, '#615067', '#12091f');
-    drawPixelRect(W - 54, gate.y - 76, 12, 152, '#8c7d91');
-    drawPixelRect(W - 34, gate.y - 76, 16, 152, '#8c7d91');
-    drawPixelRect(W - 54, gate.y - 18, 36, 36, '#7f4e2a', '#12091f');
-    drawPixelRect(W - 58, gate.y - 94, 48, 12, '#b1a9c4', '#12091f');
+    ctx.fillStyle = '#8d8f95';
+    ctx.fillRect(W - 94, gate.y - 116, 82, 232);
+    ctx.fillStyle = '#6d7077';
+    for (let i = 0; i < 5; i++) ctx.fillRect(W - 94 + i * 16, gate.y - 116, 12, 232);
+    ctx.fillStyle = '#4e3220';
+    ctx.fillRect(W - 74, gate.y - 40, 46, 80);
+    ctx.strokeStyle = '#2d1a12';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(W - 74, gate.y - 40, 46, 80);
+    ctx.fillStyle = '#b94838';
+    ctx.beginPath();
+    ctx.moveTo(W - 52, gate.y - 128);
+    ctx.lineTo(W - 18, gate.y - 114);
+    ctx.lineTo(W - 52, gate.y - 100);
+    ctx.closePath();
+    ctx.fill();
   }
 
   function drawBuildPreview() {
@@ -775,147 +926,312 @@
 
   function drawTowers() {
     for (const tower of state.towers) {
-      const base = towerTypes[tower.type];
       const owner = state.players.find(player => player.id === tower.ownerId);
       const ownerColor = normalizeColor(owner?.color);
       const x = tower.x;
       const y = tower.y;
       const angle = tower.angle || -Math.PI / 2;
-      const tipX = x + Math.cos(angle) * 18;
-      const tipY = y + Math.sin(angle) * 18;
+      const tipX = x + Math.cos(angle) * 26;
+      const tipY = y + Math.sin(angle) * 26;
 
-      drawPixelRect(x - 24, y + 16, 48, 8, 'rgba(0,0,0,.24)');
-      drawPixelRect(x - 22, y - 18, 44, 36, '#7b5c35', '#12091f');
-      drawPixelRect(x - 10, y - 28, 20, 10, ownerColor, '#12091f');
+      ctx.fillStyle = 'rgba(0,0,0,.18)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 23, 22, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#81715e';
+      ctx.beginPath();
+      ctx.arc(x, y + 8, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#6d5a45';
+      ctx.fillRect(x - 18, y - 2, 36, 18);
+      ctx.strokeStyle = '#3f3226';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x - 18, y - 2, 36, 18);
+
+      ctx.fillStyle = ownerColor;
+      ctx.beginPath();
+      ctx.moveTo(x - 3, y - 28);
+      ctx.lineTo(x + 16, y - 18);
+      ctx.lineTo(x - 3, y - 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#69482d';
+      ctx.fillRect(x - 4, y - 28, 4, 28);
 
       if (tower.type === 'archer') {
-        drawPixelRect(x - 18, y - 14, 36, 28, '#7dbb57', '#12091f');
-        drawPixelRect(x - 12, y - 10, 24, 18, '#5b8d3f');
-        drawPixelRect(x - 16, y - 22, 8, 12, '#caa56b', '#12091f');
-        drawPixelRect(x + 8, y - 22, 8, 12, '#caa56b', '#12091f');
-        drawPixelRect(x - 18, y - 26, 36, 6, '#e6d18b', '#12091f');
-        drawPixelRect((x + tipX) / 2 - 2, (y + tipY) / 2 - 8, 4, 16, '#8b5a2b');
-        drawPixelRect(tipX - 6, tipY - 2, 12, 4, '#f7e7b6', '#12091f');
+        ctx.fillStyle = '#937046';
+        ctx.fillRect(x - 16, y - 10, 8, 18);
+        ctx.fillRect(x + 8, y - 10, 8, 18);
+        ctx.fillStyle = '#b89567';
+        ctx.fillRect(x - 18, y - 16, 36, 6);
+        ctx.strokeStyle = '#6a4c2e';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(x, y - 2);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+        ctx.strokeStyle = '#e9dec2';
+        ctx.beginPath();
+        ctx.moveTo(tipX - 10, tipY - 4);
+        ctx.lineTo(tipX + 5, tipY);
+        ctx.lineTo(tipX - 10, tipY + 4);
+        ctx.stroke();
       } else if (tower.type === 'ballista') {
-        drawPixelRect(x - 18, y - 12, 36, 24, '#9f7848', '#12091f');
-        drawPixelRect(x - 8, y - 24, 16, 12, '#cf8a54', '#12091f');
-        drawPixelRect(x - 20, y - 4, 40, 8, '#6d4322', '#12091f');
-        drawPixelRect((x + tipX) / 2 - 10, (y + tipY) / 2 - 4, 20, 8, '#6d4322', '#12091f');
-        drawPixelRect(tipX - 10, tipY - 4, 20, 8, '#cf8a54', '#12091f');
-        drawPixelRect(tipX + (tipX > x ? 8 : -12), tipY - 2, 8, 4, '#f7e7b6', '#12091f');
+        ctx.fillStyle = '#7d5634';
+        ctx.fillRect(x - 20, y - 8, 40, 12);
+        ctx.strokeStyle = '#4d2e18';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(x - 2, y - 2);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x - 8, y - 6);
+        ctx.lineTo(tipX - 8, tipY - 5);
+        ctx.moveTo(x - 8, y + 2);
+        ctx.lineTo(tipX - 8, tipY + 5);
+        ctx.stroke();
       } else if (tower.type === 'frostMage') {
-        drawPixelRect(x - 16, y - 14, 32, 28, '#7f8cff', '#12091f');
-        drawPixelRect(x - 8, y - 28, 16, 14, '#d7e7ff', '#12091f');
-        drawPixelRect(x - 20, y - 24, 40, 6, '#9eb4ff', '#12091f');
-        drawPixelRect(x - 4, y - 8, 8, 16, '#f7e7b6');
-        drawPixelRect((x + tipX) / 2 - 3, (y + tipY) / 2 - 10, 6, 20, '#5d6fb0');
-        drawPixelRect(tipX - 8, tipY - 8, 16, 16, '#dff7ff', '#12091f');
-        drawPixelRect(tipX - 4, tipY - 14, 8, 28, 'rgba(158,180,255,.65)');
+        ctx.fillStyle = '#4a568d';
+        ctx.beginPath();
+        ctx.moveTo(x - 15, y + 10);
+        ctx.lineTo(x, y - 18);
+        ctx.lineTo(x + 15, y + 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#dfeeff';
+        ctx.beginPath();
+        ctx.arc(x, y - 20, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#8fd6ff';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(x, y - 8);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+        ctx.fillStyle = '#dff7ff';
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, 8, 0, Math.PI * 2);
+        ctx.fill();
       } else if (tower.type === 'cinder') {
-        drawPixelRect(x - 18, y - 14, 36, 28, '#7a2f1d', '#12091f');
-        drawPixelRect(x - 12, y - 24, 24, 10, '#3d2b28', '#12091f');
-        drawPixelRect(x - 18, y - 4, 36, 12, '#a0462b', '#12091f');
-        drawPixelRect((x + tipX) / 2 - 6, (y + tipY) / 2 - 6, 12, 12, '#3d2b28', '#12091f');
-        drawPixelRect(tipX - 8, tipY - 8, 16, 16, '#ff8a4e', '#12091f');
-        drawPixelRect(tipX - 4, tipY - 18, 8, 10, '#ffd36a');
-        drawPixelRect(tipX - 2, tipY - 26, 4, 8, '#fff1b0');
+        ctx.fillStyle = '#653627';
+        ctx.fillRect(x - 16, y - 8, 32, 16);
+        ctx.fillStyle = '#8d4e33';
+        ctx.fillRect(x - 10, y - 20, 20, 12);
+        ctx.strokeStyle = '#3c2119';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(x + 2, y - 2);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+        const flame = ctx.createRadialGradient(tipX, tipY, 2, tipX, tipY, 16);
+        flame.addColorStop(0, '#fff2ae');
+        flame.addColorStop(.5, '#ff9d45');
+        flame.addColorStop(1, 'rgba(200,60,20,0)');
+        ctx.fillStyle = flame;
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, 16, 0, Math.PI * 2);
+        ctx.fill();
       } else if (tower.type === 'storm') {
-        drawPixelRect(x - 16, y - 16, 32, 30, '#245b80', '#12091f');
-        drawPixelRect(x - 6, y - 30, 12, 14, '#dffcff', '#12091f');
-        drawPixelRect(x - 20, y - 24, 40, 6, '#7cf0ff', '#12091f');
-        drawPixelRect((x + tipX) / 2 - 2, (y + tipY) / 2 - 10, 4, 20, '#7cf0ff');
-        drawPixelRect(tipX - 8, tipY - 8, 16, 16, '#b4ffff', '#12091f');
+        ctx.fillStyle = '#4f596e';
+        ctx.fillRect(x - 10, y - 12, 20, 20);
+        ctx.beginPath();
+        ctx.moveTo(x, y - 28);
+        ctx.lineTo(x + 14, y - 8);
+        ctx.lineTo(x, y + 6);
+        ctx.lineTo(x - 14, y - 8);
+        ctx.closePath();
+        ctx.fillStyle = '#9defff';
+        ctx.fill();
+        ctx.strokeStyle = '#dffcff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x + 2, y - 10);
+        ctx.lineTo(tipX, tipY);
+        ctx.lineTo(tipX - 8, tipY + 8);
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(tipX + 10, tipY - 6);
+        ctx.stroke();
       } else if (tower.type === 'mortar') {
-        drawPixelRect(x - 20, y - 14, 40, 28, '#6e7f39', '#12091f');
-        drawPixelRect(x - 10, y - 26, 20, 12, '#b8d56a', '#12091f');
-        drawPixelRect(x - 24, y - 2, 48, 10, '#445820', '#12091f');
-        drawPixelRect((x + tipX) / 2 - 12, (y + tipY) / 2 - 5, 24, 10, '#445820', '#12091f');
-        drawPixelRect(tipX - 10, tipY - 10, 20, 20, '#c7ff7a', '#12091f');
+        ctx.fillStyle = '#5d6934';
+        ctx.fillRect(x - 20, y - 10, 40, 18);
+        ctx.beginPath();
+        ctx.arc(x, y + 8, 16, 0, Math.PI, true);
+        ctx.fill();
+        ctx.strokeStyle = '#38421d';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(x - 2, y - 2);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+        ctx.fillStyle = '#c7c8a3';
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, 10, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      for (let i = 0; i < tower.level; i++) drawPixelRect(x - 14 + i * 10, y + 26, 8, 8, '#fff0a3', '#12091f');
+      for (let i = 0; i < tower.level; i++) {
+        ctx.fillStyle = '#f2d577';
+        ctx.beginPath();
+        ctx.arc(x - 10 + i * 10, y + 30, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
 
   function drawEnemies() {
     for (const enemy of state.enemies) {
-      const size = Math.max(14, enemy.radius * 1.5);
+      const size = Math.max(14, enemy.radius * 1.45);
       const x = enemy.x;
       const y = enemy.y;
-      if (enemy.slowTimer > 0) drawPixelRect(x - size / 2 - 4, y - size / 2 - 4, size + 8, size + 8, 'rgba(158,180,255,.18)');
-      if (enemy.burnTimer > 0) drawPixelRect(x - size / 2 - 6, y - size / 2 - 6, size + 12, size + 12, 'rgba(228,121,90,.18)');
-      drawPixelRect(x - size / 2, y + size / 3, size, 6, 'rgba(0,0,0,.26)');
+      if (enemy.slowTimer > 0) {
+        ctx.fillStyle = 'rgba(158,180,255,.16)';
+        ctx.beginPath();
+        ctx.arc(x, y, size * .75, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (enemy.burnTimer > 0) {
+        ctx.fillStyle = 'rgba(228,121,90,.14)';
+        ctx.beginPath();
+        ctx.arc(x, y, size * .85, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(0,0,0,.2)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + size * .58, size * .42, size * .14, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const drawHead = (fill, hood = null) => {
+        if (hood) {
+          ctx.fillStyle = hood;
+          ctx.beginPath();
+          ctx.arc(x, y - size * .26, size * .34, Math.PI, 0);
+          ctx.lineTo(x + size * .32, y + size * .15);
+          ctx.lineTo(x - size * .32, y + size * .15);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.arc(x, y - size * .18, size * .2, 0, Math.PI * 2);
+        ctx.fill();
+      };
 
       if (enemy.kind === 'raider') {
-        drawPixelRect(x - size / 2, y - size / 2, size, size, '#c76858', '#12091f');
-        drawPixelRect(x - size / 2 + 6, y - size / 2 - 6, size - 12, 8, '#6b3d2a', '#12091f');
-        drawPixelRect(x - size / 3, y - 2, 6, 6, '#fff4d8');
-        drawPixelRect(x + 2, y - 2, 6, 6, '#fff4d8');
-        drawPixelRect(x - 4, y + 8, 8, 4, '#6b3d2a');
+        drawHead('#e8d2bb', '#6f4630');
+        ctx.fillStyle = '#9a5349';
+        ctx.fillRect(x - size * .22, y - size * .02, size * .44, size * .48);
       } else if (enemy.kind === 'scout') {
-        drawPixelRect(x - size / 2, y - size / 2 + 2, size, size - 4, '#d9a55d', '#12091f');
-        drawPixelRect(x - size / 2 + 4, y - size / 2 - 8, size - 8, 8, '#f7d58b', '#12091f');
-        drawPixelRect(x - size / 3, y - 4, 4, 4, '#fff4d8');
-        drawPixelRect(x + 4, y - 4, 4, 4, '#fff4d8');
-        drawPixelRect(x - size / 2 - 6, y - 2, 8, 4, '#8f663d');
-        drawPixelRect(x + size / 2 - 2, y - 2, 8, 4, '#8f663d');
+        drawHead('#ead8bc', '#8f7546');
+        ctx.fillStyle = '#b9935c';
+        ctx.beginPath();
+        ctx.moveTo(x, y - size * .02);
+        ctx.lineTo(x + size * .22, y + size * .44);
+        ctx.lineTo(x - size * .22, y + size * .44);
+        ctx.closePath();
+        ctx.fill();
       } else if (enemy.kind === 'rogue') {
-        drawPixelRect(x - size / 2, y - size / 2 + 2, size, size - 2, '#ff8db3', '#12091f');
-        drawPixelRect(x - size / 2 + 4, y - size / 2 - 6, size - 8, 8, '#ffd0e0', '#12091f');
-        drawPixelRect(x - size / 3, y - 4, 4, 4, '#fff4d8');
-        drawPixelRect(x + 4, y - 4, 4, 4, '#fff4d8');
-        drawPixelRect(x - 6, y + 8, 12, 3, '#5e2644');
+        drawHead('#eed2da', '#5a304b');
+        ctx.fillStyle = '#7f456d';
+        ctx.beginPath();
+        ctx.moveTo(x, y - size * .04);
+        ctx.lineTo(x + size * .24, y + size * .42);
+        ctx.lineTo(x - size * .24, y + size * .42);
+        ctx.closePath();
+        ctx.fill();
       } else if (enemy.kind === 'brute') {
-        drawPixelRect(x - size / 2, y - size / 2, size, size + 4, '#7f8e97', '#12091f');
-        drawPixelRect(x - size / 2 + 2, y - size / 2 + 4, size - 4, 10, '#aeb7bc');
-        drawPixelRect(x - size / 2 + 4, y + 2, size - 8, 6, '#4a5560');
-        drawPixelRect(x - size / 3, y - 4, 6, 6, '#fff4d8');
-        drawPixelRect(x + 2, y - 4, 6, 6, '#fff4d8');
-        drawPixelRect(x - size / 2 - 8, y - 6, 8, size - 2, '#6f7788', '#12091f');
+        drawHead('#d8d8d8', '#6d747b');
+        ctx.fillStyle = '#889198';
+        ctx.fillRect(x - size * .3, y - size * .02, size * .6, size * .52);
+        ctx.strokeStyle = '#4e5960';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x - size * .3, y - size * .02, size * .6, size * .52);
       } else if (enemy.kind === 'shaman') {
-        drawPixelRect(x - size / 2, y - size / 2 + 2, size, size, '#6ee7ff', '#12091f');
-        drawPixelRect(x - size / 2 + 2, y - size / 2 - 8, size - 4, 8, '#d9ffff', '#12091f');
-        drawPixelRect(x - size / 4, y - 4, 6, 6, '#fff4d8');
-        drawPixelRect(x + 2, y - 4, 6, 6, '#fff4d8');
-        drawPixelRect(x - 10, y + 8, 20, 4, '#2b7a7a');
-        drawPixelRect(x - 3, y - 18, 6, 10, '#c7fff7');
+        drawHead('#d8f2ef', '#3e7c74');
+        ctx.fillStyle = '#56a59d';
+        ctx.beginPath();
+        ctx.moveTo(x, y - size * .04);
+        ctx.lineTo(x + size * .24, y + size * .44);
+        ctx.lineTo(x - size * .24, y + size * .44);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#bff7ec';
+        ctx.beginPath();
+        ctx.arc(x, y - size * .52, 5, 0, Math.PI * 2);
+        ctx.fill();
       } else if (enemy.kind === 'warlock') {
-        drawPixelRect(x - size / 2, y - size / 2 + 4, size, size, '#8b69c8', '#12091f');
-        drawPixelRect(x - size / 2 + 2, y - size / 2 - 8, size - 4, 10, '#c8a2ff', '#12091f');
-        drawPixelRect(x - size / 4, y - 4, 6, 6, '#dff7ff');
-        drawPixelRect(x + 2, y - 4, 6, 6, '#dff7ff');
-        drawPixelRect(x - 8, y + 8, 16, 4, '#321f5b');
-        drawPixelRect(x - size / 2 - 4, y - 14, 8, 8, '#dff7ff');
-        drawPixelRect(x + size / 2 - 4, y - 14, 8, 8, '#dff7ff');
+        drawHead('#e9dcfb', '#4b3c73');
+        ctx.fillStyle = '#6d5aa8';
+        ctx.beginPath();
+        ctx.moveTo(x, y - size * .02);
+        ctx.lineTo(x + size * .26, y + size * .46);
+        ctx.lineTo(x - size * .26, y + size * .46);
+        ctx.closePath();
+        ctx.fill();
       } else if (enemy.kind === 'ram') {
-        drawPixelRect(x - size / 2 - 2, y - size / 2, size + 4, size + 8, '#c2ff72', '#12091f');
-        drawPixelRect(x - size / 2 + 4, y - 2, size - 8, 8, '#5c6b23');
-        drawPixelRect(x + size / 2 - 6, y - 6, 18, 12, '#fff0a3', '#12091f');
-        drawPixelRect(x - size / 3, y - 4, 5, 5, '#fff4d8');
-        drawPixelRect(x + 2, y - 4, 5, 5, '#fff4d8');
+        ctx.fillStyle = '#7a603e';
+        ctx.beginPath();
+        ctx.roundRect(x - size * .34, y - size * .12, size * .68, size * .4, 8);
+        ctx.fill();
+        ctx.fillStyle = '#d8c98e';
+        ctx.beginPath();
+        ctx.moveTo(x + size * .2, y - size * .04);
+        ctx.lineTo(x + size * .52, y + size * .06);
+        ctx.lineTo(x + size * .2, y + size * .16);
+        ctx.closePath();
+        ctx.fill();
       } else if (enemy.kind === 'warlord') {
-        drawPixelRect(x - size / 2 - 4, y - size / 2 - 4, size + 8, size + 12, '#b2473a', '#12091f');
-        drawPixelRect(x - size / 2 + 2, y - size / 2 - 12, size + 0, 10, '#f0bf68', '#12091f');
-        drawPixelRect(x - size / 2 + 6, y - size / 2 + 8, size - 12, 12, '#6f2323');
-        drawPixelRect(x - size / 4, y - 2, 8, 8, '#fff4d8');
-        drawPixelRect(x + 4, y - 2, 8, 8, '#fff4d8');
-        drawPixelRect(x - 10, y + 12, 20, 6, '#f0bf68');
-        drawPixelRect(x - size / 2 - 10, y - 8, 10, size + 4, '#7c2d2d', '#12091f');
-        drawPixelRect(x + size / 2, y - 8, 10, size + 4, '#7c2d2d', '#12091f');
+        drawHead('#f1dfc8', '#7b2f2b');
+        ctx.fillStyle = '#9e4037';
+        ctx.fillRect(x - size * .3, y - size * .04, size * .6, size * .56);
+        ctx.fillStyle = '#d3b15d';
+        ctx.beginPath();
+        ctx.moveTo(x - 12, y - size * .48);
+        ctx.lineTo(x - 4, y - size * .62);
+        ctx.lineTo(x, y - size * .5);
+        ctx.lineTo(x + 6, y - size * .64);
+        ctx.lineTo(x + 14, y - size * .48);
+        ctx.closePath();
+        ctx.fill();
       }
 
       const barW = Math.max(22, enemy.radius * 2.2);
       const hpPct = Math.max(0, enemy.hp / enemy.maxHp);
-      drawPixelRect(x - barW / 2, y - enemy.radius - 14, barW, 6, '#221133', '#12091f');
-      drawPixelRect(x - barW / 2 + 1, y - enemy.radius - 13, (barW - 2) * hpPct, 4, hpPct > .5 ? '#84c08d' : hpPct > .2 ? '#f2c14e' : '#ff7a7a');
+      ctx.fillStyle = 'rgba(45,33,30,.65)';
+      ctx.fillRect(x - barW / 2, y - enemy.radius - 18, barW, 6);
+      ctx.fillStyle = hpPct > .5 ? '#84c08d' : hpPct > .2 ? '#d3b15d' : '#cc6f62';
+      ctx.fillRect(x - barW / 2, y - enemy.radius - 18, barW * hpPct, 6);
     }
   }
 
   function drawProjectiles() {
     for (const shot of state.projectiles) {
-      const size = Math.max(6, shot.radius * 2.2);
-      drawPixelRect(shot.x - size / 2, shot.y - size / 2, size, size, shot.color, '#12091f');
-      drawPixelRect(shot.x - 2, shot.y - 2, 4, 4, '#fff6d6');
+      if (shot.color === '#7cf0ff') {
+        ctx.strokeStyle = '#c9fbff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(shot.x - 8, shot.y - 4);
+        ctx.lineTo(shot.x, shot.y);
+        ctx.lineTo(shot.x - 4, shot.y + 8);
+        ctx.moveTo(shot.x, shot.y);
+        ctx.lineTo(shot.x + 8, shot.y - 6);
+        ctx.stroke();
+      } else if (shot.color === '#c7ff7a') {
+        ctx.fillStyle = '#8a8d73';
+        ctx.beginPath();
+        ctx.arc(shot.x, shot.y, 8, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const grad = ctx.createRadialGradient(shot.x, shot.y, 1, shot.x, shot.y, 10);
+        grad.addColorStop(0, '#fff3d0');
+        grad.addColorStop(.45, shot.color);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(shot.x, shot.y, 10, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
 
@@ -928,7 +1244,7 @@
   }
 
   function draw() {
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
     ctx.clearRect(0, 0, W, H);
     drawBackground(); drawPath(); drawBuildPreview(); drawSelectionRange(); drawTowers(); drawEnemies(); drawProjectiles(); drawPaused();
   }
@@ -968,6 +1284,8 @@
     else if (event.key === 'Escape') { selectedBuild = null; renderUI(); draw(); }
   });
 
+  loadProgress();
+  renderLevelCards();
   connect();
   render();
 })();

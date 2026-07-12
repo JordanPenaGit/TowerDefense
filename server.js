@@ -26,8 +26,12 @@ const W = 1600;
 const CELL = W / COLS;
 const MAPS = [
   {
-    id: 'kingsroad',
-    name: "King's Road",
+    id: 'forest_frontier',
+    name: 'Forest Frontier',
+    theme: 'forest',
+    difficulty: 'Easy',
+    difficultyRank: 1,
+    maxWaves: 4,
     lanes: [
       [[-1,1],[4,1],[4,5],[9,5],[9,3],[14,3],[14,6],[17,6],[17,5],[20,5]],
       [[-1,9],[5,9],[5,7],[10,7],[10,8],[14,8],[14,6],[17,6],[17,5],[20,5]]
@@ -36,6 +40,10 @@ const MAPS = [
   {
     id: 'riverbend',
     name: 'River Bend',
+    theme: 'water',
+    difficulty: 'Normal',
+    difficultyRank: 2,
+    maxWaves: 5,
     lanes: [
       [[-1,2],[3,2],[3,4],[8,4],[8,6],[12,6],[12,5],[16,5],[16,4],[20,4]],
       [[-1,10],[4,10],[4,8],[9,8],[9,6],[12,6],[12,5],[16,5],[16,4],[20,4]]
@@ -44,9 +52,25 @@ const MAPS = [
   {
     id: 'highpass',
     name: 'High Pass',
+    theme: 'mountain',
+    difficulty: 'Hard',
+    difficultyRank: 3,
+    maxWaves: 6,
     lanes: [
       [[-1,1],[5,1],[5,3],[10,3],[10,5],[14,5],[14,4],[18,4],[18,5],[20,5]],
       [[-1,10],[6,10],[6,8],[11,8],[11,6],[14,6],[14,5],[18,5],[18,5],[20,5]]
+    ]
+  },
+  {
+    id: 'ember_falls',
+    name: 'Ember Falls',
+    theme: 'lava',
+    difficulty: 'Brutal',
+    difficultyRank: 4,
+    maxWaves: 7,
+    lanes: [
+      [[-1,2],[4,2],[4,4],[8,4],[8,2],[13,2],[13,7],[17,7],[17,5],[20,5]],
+      [[-1,9],[5,9],[5,7],[9,7],[9,9],[13,9],[13,7],[17,7],[17,5],[20,5]]
     ]
   }
 ];
@@ -82,18 +106,15 @@ function buildMapRuntime(mapId) {
   return { map, lanes, pathCells };
 }
 
-function randomMapId(excludeId) {
-  const pool = MAPS.filter(map => map.id !== excludeId);
-  const source = pool.length ? pool : MAPS;
-  return source[Math.floor(Math.random() * source.length)].id;
-}
-
 function createBaseState(mapId = MAPS[0].id) {
   const map = mapById(mapId);
   return {
-    kingdom: { lives: 28, wave: 0, score: 0, paused: false, speed: 1, waveActive: false, gameOver: false },
+    kingdom: { lives: 28, wave: 0, score: 0, paused: false, speed: 1, waveActive: false, gameOver: false, result: null },
     mapId: map.id,
     mapName: map.name,
+    mapTheme: map.theme,
+    mapDifficulty: map.difficulty,
+    maxWaves: map.maxWaves,
     players: [],
     towers: [],
     enemies: [],
@@ -103,7 +124,7 @@ function createBaseState(mapId = MAPS[0].id) {
     spawnTimer: 0,
     nextEnemyId: 1,
     nextTowerId: 1,
-    message: 'Join the room, choose a tower, and defend the twin roads.' ,
+    message: 'Join the room, choose a level, and defend the frontier.',
     bestScore: 0
   };
 }
@@ -116,7 +137,7 @@ const rooms = new Map();
 
 function getRoom(roomCode) {
   if (!rooms.has(roomCode)) {
-    const mapId = randomMapId();
+    const mapId = MAPS[0].id;
     rooms.set(roomCode, { code: roomCode, state: createBaseState(mapId), mapRuntime: buildMapRuntime(mapId), sockets: new Set(), lastBroadcast: 0 });
   }
   return rooms.get(roomCode);
@@ -168,12 +189,12 @@ function activePlayers(room) {
 function resetMatch(room) {
   const prevPlayers = room.state.players;
   const bestScore = Math.max(room.state.bestScore || 0, room.state.kingdom.score || 0);
-  const nextMapId = randomMapId(room.state.mapId);
-  room.state = createBaseState(nextMapId);
-  room.mapRuntime = buildMapRuntime(nextMapId);
+  const sameMapId = room.state.mapId;
+  room.state = createBaseState(sameMapId);
+  room.mapRuntime = buildMapRuntime(sameMapId);
   room.state.bestScore = bestScore;
   room.state.players = prevPlayers.map((player, index) => ({ ...makePlayer(player.name, index), connected: player.connected }));
-  setMessage(room, `A new defense begins on ${room.state.mapName}. Place towers before the next march.`);
+  setMessage(room, `A new defense begins on ${room.state.mapName}. Survive ${room.state.maxWaves} waves to unlock the next frontier.`);
 }
 
 function getTowerStats(tower) {
@@ -331,20 +352,29 @@ function canBuild(room, col, row) {
 }
 
 function startWave(room) {
-  if (room.state.kingdom.gameOver || room.state.kingdom.waveActive) return;
+  if (room.state.kingdom.gameOver || room.state.kingdom.waveActive || room.state.kingdom.wave >= room.state.maxWaves) return;
   room.state.kingdom.wave += 1;
   room.state.kingdom.waveActive = true;
   room.state.waveQueue = makeWave(room.state.kingdom.wave, Math.max(1, activePlayers(room).length), room.mapRuntime.lanes.length);
   room.state.spawnTimer = 0.15;
-  setMessage(room, `Wave ${room.state.kingdom.wave} begins on ${room.state.mapName}. Hold the line.`);
+  setMessage(room, `Wave ${room.state.kingdom.wave}/${room.state.maxWaves} begins on ${room.state.mapName}. Hold the line.`);
 }
 
 function endGame(room) {
   room.state.kingdom.gameOver = true;
   room.state.kingdom.waveActive = false;
+  room.state.kingdom.result = 'defeat';
   room.state.bestScore = Math.max(room.state.bestScore || 0, room.state.kingdom.score || 0);
   const mvp = [...room.state.players].sort((a, b) => (b.score + b.kills * 30) - (a.score + a.kills * 30))[0];
   setMessage(room, `The gate has fallen at wave ${room.state.kingdom.wave}. ${mvp ? `${mvp.name} led with ${mvp.kills} kills.` : ''}`);
+}
+
+function endVictory(room) {
+  room.state.kingdom.gameOver = true;
+  room.state.kingdom.waveActive = false;
+  room.state.kingdom.result = 'victory';
+  room.state.bestScore = Math.max(room.state.bestScore || 0, room.state.kingdom.score || 0);
+  setMessage(room, `Victory! ${room.state.mapName} is secured. The next frontier is now within reach.`);
 }
 
 function updateRoom(room, dt) {
@@ -450,7 +480,11 @@ function updateRoom(room, dt) {
     const split = Math.floor(bonus / Math.max(1, receivers.length));
     receivers.forEach(player => { player.gold += split; });
     state.kingdom.score += bonus * 3;
-    setMessage(room, `Wave ${state.kingdom.wave} repelled. Each defender receives ${split} crowns.`);
+    if (state.kingdom.wave >= state.maxWaves) {
+      endVictory(room);
+    } else {
+      setMessage(room, `Wave ${state.kingdom.wave} repelled. Each defender receives ${split} crowns.`);
+    }
   }
 }
 
@@ -572,11 +606,14 @@ wss.on('connection', ws => {
     if (msg.type === 'create_room') {
       const roomCode = code();
       const room = getRoom(roomCode);
+      const chosenLevelId = mapById(msg.levelId || MAPS[0].id).id;
+      room.state = createBaseState(chosenLevelId);
+      room.mapRuntime = buildMapRuntime(chosenLevelId);
       room.sockets.add(ws);
       ws.roomCode = roomCode;
       const player = assignPlayer(room, ws, msg.name);
       if (!player) return send(ws, { type: 'error', message: 'Room is full.' });
-      setMessage(room, `${player.name} founded room ${roomCode} on ${room.state.mapName}. Share the code with allies.`);
+      setMessage(room, `${player.name} founded room ${roomCode} on ${room.state.mapName} (${room.state.mapDifficulty}). Share the code with allies.`);
       broadcast(room);
       return;
     }
