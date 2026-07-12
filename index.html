@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>King's March — Online Co-op Tower Defense</title>
+<style>
+  :root {
+    --bg: #16110b;
+    --parchment: #ead9b7;
+    --panel: rgba(31, 21, 13, 0.9);
+    --panel-2: rgba(58, 40, 23, 0.94);
+    --border: rgba(255, 231, 189, 0.18);
+    --gold: #d9b15b;
+    --danger: #d46a5e;
+    --good: #84c08d;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    color: var(--parchment);
+    font-family: Georgia, "Times New Roman", serif;
+    background:
+      radial-gradient(circle at top, rgba(120, 80, 30, 0.28), transparent 30rem),
+      linear-gradient(180deg, #2a1d12 0%, #140e09 100%);
+  }
+  body { display: flex; justify-content: center; padding: 16px; }
+  .shell { width: min(1380px, 100%); }
+  .banner {
+    display: flex; justify-content: space-between; gap: 16px; align-items: end; margin-bottom: 14px;
+  }
+  h1 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.7rem); letter-spacing: .04em; text-transform: uppercase; }
+  .subtitle { margin-top: 4px; color: #d8c5a0; font-size: .95rem; }
+  .crest { text-align: right; color: #f5d488; font-weight: 700; white-space: nowrap; }
+  .topbar {
+    display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; margin-bottom: 12px;
+  }
+  .panel {
+    background: linear-gradient(180deg, rgba(51, 34, 20, 0.96), rgba(26, 17, 10, 0.98));
+    border: 1px solid var(--border); border-radius: 16px; padding: 13px;
+    box-shadow: 0 16px 44px rgba(0,0,0,.24);
+  }
+  .section-title {
+    margin: 2px 0 10px; font-size: .75rem; text-transform: uppercase;
+    letter-spacing: .09em; color: #d6be92; font-weight: 700;
+  }
+  .lobby-grid, .controls, .tower-list, .player-grid { display: grid; gap: 8px; }
+  .lobby-grid { grid-template-columns: 1fr auto auto; align-items: center; }
+  input {
+    width: 100%; border: 1px solid var(--border); background: rgba(88,60,33,.92);
+    color: var(--parchment); border-radius: 12px; padding: 10px 12px; font: inherit;
+  }
+  button {
+    appearance: none; border: 1px solid var(--border); background: rgba(88,60,33,.92); color: var(--parchment);
+    border-radius: 12px; padding: 10px 12px; font: inherit; cursor: pointer;
+    transition: transform .12s ease, border-color .12s ease, background .12s ease, opacity .12s ease;
+  }
+  button:hover:not(:disabled) { transform: translateY(-1px); border-color: rgba(245,212,136,.55); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .primary { background: linear-gradient(135deg, #9b6b2f, #c79340); color: #1f140d; font-weight: 800; }
+  .danger { color: #ffcabf; }
+  .controls { grid-template-columns: 1fr 1fr; }
+  .stats {
+    display: grid; grid-template-columns: repeat(6, minmax(100px, 1fr)); gap: 10px; margin-bottom: 12px;
+  }
+  .stat {
+    background: linear-gradient(180deg, rgba(68,45,25,.92), rgba(35,22,12,.96));
+    border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px;
+  }
+  .label { color: #d5c099; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; }
+  .value { margin-top: 2px; font-size: 1.35rem; font-weight: 800; color: #fff4d8; }
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; }
+  .board-wrap {
+    position: relative; overflow: hidden; border-radius: 18px; border: 1px solid var(--border);
+    background: #0e0a07; box-shadow: 0 24px 60px rgba(0,0,0,.32); aspect-ratio: 3 / 2;
+  }
+  canvas { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+  .overlay {
+    position: absolute; inset: 0; display: none; place-items: center; background: rgba(10,6,3,.76); backdrop-filter: blur(4px); padding: 20px;
+  }
+  .overlay.show { display: grid; }
+  .overlay-card {
+    width: min(430px, 94%); background: linear-gradient(180deg, rgba(67,46,28,.97), rgba(30,18,11,.98));
+    border: 1px solid var(--border); border-radius: 18px; padding: 30px; text-align: center;
+  }
+  .overlay-card h2 { margin: 0 0 8px; font-size: 2rem; }
+  .overlay-card p { margin: 0 0 18px; color: #dbc7a8; line-height: 1.5; }
+  .side { display: grid; gap: 12px; align-content: start; }
+  .player-card {
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 10px; background: rgba(255,255,255,0.03);
+  }
+  .player-card.me { box-shadow: 0 0 0 2px rgba(255,255,255,.08); }
+  .player-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+  .player-name { font-weight: 800; font-size: .95rem; }
+  .player-sub { margin-top: 3px; color: #d8c5a1; font-size: .78rem; }
+  .player-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 9px; font-size: .76rem; color: #dbc9a9; }
+  .player-stats b { display: block; color: #fff2d5; font-size: .93rem; }
+  .tower-btn { display: grid; grid-template-columns: 42px 1fr auto; gap: 9px; align-items: center; text-align: left; }
+  .tower-btn.selected { border-color: #f5d488; background: rgba(112,74,38,.98); }
+  .tower-icon {
+    width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px;
+    color: #1d140b; font-weight: 900; font-size: 1.15rem;
+  }
+  .tower-name { font-weight: 800; }
+  .tower-desc { font-size: .72rem; color: #d9c7a7; margin-top: 2px; }
+  .tower-cost { color: #f5d488; font-size: .85rem; font-weight: 800; }
+  .message { min-height: 42px; color: #d8c5a0; font-size: .8rem; line-height: 1.45; margin-top: 8px; }
+  .selection-card { min-height: 150px; padding: 11px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); }
+  .selection-name { font-weight: 800; margin-bottom: 4px; }
+  .selection-owner { font-size: .76rem; color: #d7c19a; margin-bottom: 8px; }
+  .selection-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; font-size: .78rem; color: #dbc8a7; margin-bottom: 10px; }
+  .selection-stats b { color: #fff2d3; }
+  .small-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .hint-list { color: #c8b18a; font-size: .72rem; line-height: 1.55; margin-top: 9px; }
+  .room-pill { font-weight: 800; color: #fff2d5; }
+  @media (max-width: 980px) { .topbar, .main { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 620px) { body { padding: 8px; } .stats { grid-template-columns: repeat(2, 1fr); } .controls, .lobby-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="banner">
+    <div>
+      <h1>King's March</h1>
+      <div class="subtitle">Real-time online co-op tower defense for up to four defenders.</div>
+    </div>
+    <div class="crest">Royal Chronicle Best: <span id="bestScore">0</span></div>
+  </div>
+
+  <div class="topbar">
+    <section class="panel">
+      <div class="section-title">War Council Lobby</div>
+      <div class="lobby-grid">
+        <input id="nameInput" type="text" maxlength="24" placeholder="Your name" value="Player" />
+        <button id="createRoomBtn" class="primary">Create Room</button>
+        <button id="joinRoomBtn">Join Room</button>
+      </div>
+      <div class="lobby-grid" style="margin-top:8px;">
+        <input id="roomInput" type="text" maxlength="12" placeholder="Room code" />
+        <button id="copyRoomBtn" disabled>Copy Code</button>
+        <div class="message" style="margin:0; min-height:auto;">Room: <span id="roomCode" class="room-pill">—</span></div>
+      </div>
+      <div id="connectionMessage" class="message">Create a room or join one with a code.</div>
+    </section>
+
+    <section class="panel">
+      <div class="section-title">Battle Controls</div>
+      <div class="controls">
+        <button id="startWaveBtn" class="primary" disabled>Begin Wave 1</button>
+        <button id="pauseBtn" disabled>Pause</button>
+        <button id="speedBtn" disabled>Speed 1×</button>
+        <button id="donateBtn" disabled>Gift 50 Crowns</button>
+      </div>
+      <div class="hint-list">Each connected browser controls one defender. Share the room code with friends, then build together.</div>
+    </section>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="label">Kingdom Hearts</div><div class="value" id="lives">20</div></div>
+    <div class="stat"><div class="label">Wave</div><div class="value" id="wave">0</div></div>
+    <div class="stat"><div class="label">Raiders</div><div class="value" id="enemyCount">0</div></div>
+    <div class="stat"><div class="label">Kingdom Renown</div><div class="value" id="score">0</div></div>
+    <div class="stat"><div class="label">Your Banner</div><div class="value" id="myName">—</div></div>
+    <div class="stat"><div class="label">Your Crowns</div><div class="value" id="myGold">0</div></div>
+  </div>
+
+  <div class="main">
+    <div class="board-wrap">
+      <canvas id="game" width="960" height="640"></canvas>
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <h2 id="overlayTitle">The Gate Has Fallen</h2>
+          <p id="overlayText"></p>
+          <button id="restartBtn" class="primary">Rally the Defenders</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <section class="panel">
+        <div class="section-title">Fellow Defenders</div>
+        <div id="playerGrid" class="player-grid"></div>
+      </section>
+
+      <section class="panel">
+        <div class="section-title">Build Defenses</div>
+        <div class="tower-list">
+          <button class="tower-btn" data-type="archer"><span class="tower-icon" style="background:#e9c46a">🏹</span><span><div class="tower-name">Archer Keep</div><div class="tower-desc">Reliable range and swift arrows</div></span><span class="tower-cost">90</span></button>
+          <button class="tower-btn" data-type="ballista"><span class="tower-icon" style="background:#cf8a54">⚔️</span><span><div class="tower-name">Ballista Post</div><div class="tower-desc">Heavy bolts with brutal damage</div></span><span class="tower-cost">135</span></button>
+          <button class="tower-btn" data-type="frostMage"><span class="tower-icon" style="background:#9eb4ff">✦</span><span><div class="tower-name">Frost Mage</div><div class="tower-desc">Chills raiders and controls pace</div></span><span class="tower-cost">160</span></button>
+          <button class="tower-btn" data-type="cinder"><span class="tower-icon" style="background:#e4795a">🔥</span><span><div class="tower-name">Cinder Forge</div><div class="tower-desc">Burning blasts and splash fire</div></span><span class="tower-cost">205</span></button>
+        </div>
+        <div id="gameMessage" class="message">Join a room to start placing defenses.</div>
+        <div class="hint-list">Keys: Q/W/E/R choose tower · Space start wave · P pause · F speed · Esc cancel build</div>
+      </section>
+
+      <section class="panel">
+        <div class="section-title">Selected Defense</div>
+        <div class="selection-card">
+          <div id="emptySelection" class="message">Select a built defense to inspect, upgrade, or sell it.</div>
+          <div id="towerSelection" hidden>
+            <div class="selection-name" id="selectedName"></div>
+            <div class="selection-owner" id="selectedOwner"></div>
+            <div class="selection-stats">
+              <span>Level <b id="selectedLevel"></b></span>
+              <span>Damage <b id="selectedDamage"></b></span>
+              <span>Range <b id="selectedRange"></b></span>
+              <span>Rate <b id="selectedRate"></b>/s</span>
+              <span>Bounty <b id="selectedBounty"></b></span>
+              <span>Trait <b id="selectedTrait"></b></span>
+            </div>
+            <div class="small-actions">
+              <button id="upgradeBtn">Upgrade</button>
+              <button id="sellBtn" class="danger">Sell</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+  const COLS = 12;
+  const ROWS = 8;
+  const CELL = W / COLS;
+
+  const towerTypes = {
+    archer: { name: 'Archer Keep', cost: 90, damage: 14, range: 175, rate: 2.1, color: '#e9c46a', barrel: '#8b5a2b', trait: 'Long range' },
+    ballista: { name: 'Ballista Post', cost: 135, damage: 36, range: 150, rate: 0.82, color: '#cf8a54', barrel: '#6d4322', trait: 'Heavy bolts' },
+    frostMage: { name: 'Frost Mage', cost: 160, damage: 16, range: 155, rate: 1.28, color: '#9eb4ff', barrel: '#5d6fb0', trait: 'Slows foes' },
+    cinder: { name: 'Cinder Forge', cost: 205, damage: 26, range: 145, rate: 0.9, color: '#e4795a', barrel: '#7a2f1d', trait: 'Splash fire' }
+  };
+
+  const gridPath = [[-1,1],[2,1],[2,4],[4,4],[4,2],[7,2],[7,6],[10,6],[10,3],[12,3]];
+  const pathPoints = gridPath.map(([gx, gy]) => ({ x: gx * CELL + CELL / 2, y: gy * CELL + CELL / 2 }));
+  const pathCells = new Set();
+  for (let i = 0; i < gridPath.length - 1; i++) {
+    const [x1, y1] = gridPath[i];
+    const [x2, y2] = gridPath[i + 1];
+    if (x1 === x2) {
+      for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) if (x1 >= 0 && x1 < COLS && y >= 0 && y < ROWS) pathCells.add(`${x1},${y}`);
+    } else {
+      for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) if (x >= 0 && x < COLS && y1 >= 0 && y1 < ROWS) pathCells.add(`${x},${y1}`);
+    }
+  }
+
+  const ui = {
+    nameInput: document.getElementById('nameInput'),
+    roomInput: document.getElementById('roomInput'),
+    createRoomBtn: document.getElementById('createRoomBtn'),
+    joinRoomBtn: document.getElementById('joinRoomBtn'),
+    copyRoomBtn: document.getElementById('copyRoomBtn'),
+    roomCode: document.getElementById('roomCode'),
+    connectionMessage: document.getElementById('connectionMessage'),
+    lives: document.getElementById('lives'),
+    wave: document.getElementById('wave'),
+    enemyCount: document.getElementById('enemyCount'),
+    score: document.getElementById('score'),
+    bestScore: document.getElementById('bestScore'),
+    myName: document.getElementById('myName'),
+    myGold: document.getElementById('myGold'),
+    playerGrid: document.getElementById('playerGrid'),
+    startWaveBtn: document.getElementById('startWaveBtn'),
+    pauseBtn: document.getElementById('pauseBtn'),
+    speedBtn: document.getElementById('speedBtn'),
+    donateBtn: document.getElementById('donateBtn'),
+    gameMessage: document.getElementById('gameMessage'),
+    emptySelection: document.getElementById('emptySelection'),
+    towerSelection: document.getElementById('towerSelection'),
+    selectedName: document.getElementById('selectedName'),
+    selectedOwner: document.getElementById('selectedOwner'),
+    selectedLevel: document.getElementById('selectedLevel'),
+    selectedDamage: document.getElementById('selectedDamage'),
+    selectedRange: document.getElementById('selectedRange'),
+    selectedRate: document.getElementById('selectedRate'),
+    selectedBounty: document.getElementById('selectedBounty'),
+    selectedTrait: document.getElementById('selectedTrait'),
+    upgradeBtn: document.getElementById('upgradeBtn'),
+    sellBtn: document.getElementById('sellBtn'),
+    overlay: document.getElementById('overlay'),
+    overlayTitle: document.getElementById('overlayTitle'),
+    overlayText: document.getElementById('overlayText'),
+    restartBtn: document.getElementById('restartBtn')
+  };
+
+  const towerButtons = [...document.querySelectorAll('.tower-btn')];
+
+  let ws = null;
+  let roomCode = '';
+  let myId = null;
+  let state = {
+    kingdom: { lives: 20, wave: 0, score: 0, paused: false, speed: 1, waveActive: false, gameOver: false },
+    players: [], towers: [], enemies: [], projectiles: [], message: 'Join a room to start placing defenses.', bestScore: 0
+  };
+  let selectedBuild = null;
+  let selectedTowerId = null;
+  let hoveredCell = null;
+
+  function setConnectionMessage(text) { ui.connectionMessage.textContent = text; }
+  function send(message) { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message)); }
+  function myPlayer() { return state.players.find(player => player.id === myId) || null; }
+  function normalizeColor(color) { return color || '#fff2d5'; }
+
+  function connect() {
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    ws = new WebSocket(`${protocol}//${location.host}/ws`);
+    ws.addEventListener('open', () => setConnectionMessage('Connected. Create a room or enter a room code.'));
+    ws.addEventListener('close', () => setConnectionMessage('Disconnected from server. Refresh to reconnect.'));
+    ws.addEventListener('message', event => {
+      const msg = JSON.parse(event.data);
+      if (msg.type === 'error') {
+        setConnectionMessage(msg.message);
+        return;
+      }
+      if (msg.type === 'snapshot') {
+        roomCode = msg.roomCode;
+        myId = msg.me;
+        state = msg.state;
+        ui.roomCode.textContent = roomCode || '—';
+        ui.roomInput.value = roomCode || ui.roomInput.value;
+        ui.copyRoomBtn.disabled = !roomCode;
+        render();
+      }
+    });
+  }
+
+  function createRoom() {
+    connect();
+    const name = ui.nameInput.value.trim() || 'Player';
+    const fire = () => send({ type: 'create_room', name });
+    if (ws.readyState === WebSocket.OPEN) fire();
+    else ws.addEventListener('open', fire, { once: true });
+  }
+
+  function joinRoom() {
+    connect();
+    const name = ui.nameInput.value.trim() || 'Player';
+    const code = ui.roomInput.value.trim().toUpperCase();
+    if (!code) { setConnectionMessage('Enter a room code first.'); return; }
+    const fire = () => send({ type: 'join_room', name, roomCode: code });
+    if (ws.readyState === WebSocket.OPEN) fire();
+    else ws.addEventListener('open', fire, { once: true });
+  }
+
+  function getTowerStats(tower) {
+    const base = towerTypes[tower.type];
+    const level = tower.level;
+    return {
+      damage: Math.round(base.damage * Math.pow(1.34, level - 1)),
+      range: Math.round(base.range * (1 + 0.1 * (level - 1))),
+      rate: +(base.rate * Math.pow(1.14, level - 1)).toFixed(2)
+    };
+  }
+
+  function getUpgradeCost(tower) {
+    return Math.round(towerTypes[tower.type].cost * (0.85 + tower.level * 0.4));
+  }
+
+  function getSellValue(tower) {
+    return Math.floor(tower.spent * 0.72);
+  }
+
+  function selectBuild(type) {
+    selectedBuild = selectedBuild === type ? null : type;
+    selectedTowerId = null;
+    renderUI();
+  }
+
+  function cellFromPointer(event) {
+    const rect = canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.left) * W / rect.width;
+    const y = (event.clientY - rect.top) * H / rect.height;
+    return { col: Math.floor(x / CELL), row: Math.floor(y / CELL) };
+  }
+
+  function towerAtCell(col, row) {
+    return state.towers.find(tower => tower.col === col && tower.row === row) || null;
+  }
+
+  function canBuild(col, row) {
+    return col >= 0 && col < COLS && row >= 0 && row < ROWS && !pathCells.has(`${col},${row}`) && !towerAtCell(col, row);
+  }
+
+  function boardClick(event) {
+    if (!myId || state.kingdom.gameOver) return;
+    const { col, row } = cellFromPointer(event);
+    if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return;
+    if (selectedBuild) {
+      if (!canBuild(col, row)) return;
+      send({ type: 'place_tower', towerType: selectedBuild, col, row });
+      return;
+    }
+    const tower = towerAtCell(col, row);
+    selectedTowerId = tower ? tower.id : null;
+    renderUI();
+  }
+
+  function renderPlayerCards() {
+    ui.playerGrid.innerHTML = state.players.map(player => `
+      <div class="player-card ${player.id === myId ? 'me' : ''}" style="border-color:${player.color}55;">
+        <div class="player-top">
+          <div>
+            <div class="player-name">${player.badge} ${player.name}</div>
+            <div class="player-sub">${player.title}${player.connected ? '' : ' · away'}</div>
+          </div>
+          <div><strong>${player.gold}</strong> 👑</div>
+        </div>
+        <div class="player-stats">
+          <span><b>${player.kills}</b>Kills</span>
+          <span><b>${player.built}</b>Towers</span>
+          <span><b>${player.score}</b>Fame</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderSelection() {
+    const tower = state.towers.find(item => item.id === selectedTowerId);
+    if (!tower) {
+      selectedTowerId = null;
+      ui.emptySelection.hidden = false;
+      ui.towerSelection.hidden = true;
+      return;
+    }
+    const owner = state.players.find(player => player.id === tower.ownerId);
+    const stats = getTowerStats(tower);
+    const mine = owner && owner.id === myId;
+    ui.emptySelection.hidden = true;
+    ui.towerSelection.hidden = false;
+    ui.selectedName.textContent = towerTypes[tower.type].name;
+    ui.selectedOwner.textContent = owner ? `${owner.name} · ${owner.title}` : 'Unclaimed';
+    ui.selectedLevel.textContent = tower.level;
+    ui.selectedDamage.textContent = stats.damage;
+    ui.selectedRange.textContent = stats.range;
+    ui.selectedRate.textContent = stats.rate;
+    ui.selectedBounty.textContent = tower.killValue;
+    ui.selectedTrait.textContent = towerTypes[tower.type].trait;
+    if (tower.level >= 3) {
+      ui.upgradeBtn.textContent = 'Max Level';
+      ui.upgradeBtn.disabled = true;
+    } else {
+      ui.upgradeBtn.textContent = `Upgrade ${getUpgradeCost(tower)}`;
+      ui.upgradeBtn.disabled = !mine;
+    }
+    ui.sellBtn.textContent = `Sell ${getSellValue(tower)}`;
+    ui.sellBtn.disabled = !mine;
+  }
+
+  function renderUI() {
+    const me = myPlayer();
+    ui.lives.textContent = state.kingdom.lives;
+    ui.wave.textContent = state.kingdom.wave;
+    ui.enemyCount.textContent = state.enemies.length + (state.waveQueue?.length || 0);
+    ui.score.textContent = state.kingdom.score.toLocaleString();
+    ui.bestScore.textContent = Number(state.bestScore || 0).toLocaleString();
+    ui.myName.textContent = me ? me.name : '—';
+    ui.myGold.textContent = me ? me.gold.toLocaleString() : '0';
+    ui.gameMessage.textContent = state.message || '';
+
+    const connected = !!myId;
+    ui.startWaveBtn.disabled = !connected || state.kingdom.waveActive || state.kingdom.gameOver;
+    ui.pauseBtn.disabled = !connected;
+    ui.speedBtn.disabled = !connected;
+    ui.donateBtn.disabled = !connected || state.players.filter(player => player.connected).length < 2;
+    ui.startWaveBtn.textContent = state.kingdom.waveActive ? `Wave ${state.kingdom.wave} Marching` : `Begin Wave ${state.kingdom.wave + 1}`;
+    ui.pauseBtn.textContent = state.kingdom.paused ? 'Resume' : 'Pause';
+    ui.speedBtn.textContent = `Speed ${state.kingdom.speed}×`;
+
+    towerButtons.forEach(btn => {
+      const type = towerTypes[btn.dataset.type];
+      btn.classList.toggle('selected', btn.dataset.type === selectedBuild);
+      btn.disabled = !me || me.gold < type.cost;
+    });
+
+    renderPlayerCards();
+    renderSelection();
+
+    if (state.kingdom.gameOver) {
+      const top = [...state.players].sort((a, b) => (b.score + b.kills * 30) - (a.score + a.kills * 30))[0];
+      ui.overlayTitle.textContent = 'The Gate Has Fallen';
+      ui.overlayText.textContent = `You survived to wave ${state.kingdom.wave} and earned ${state.kingdom.score.toLocaleString()} renown.${top ? ` ${top.name} led with ${top.kills} kills.` : ''}`;
+      ui.overlay.classList.add('show');
+    } else {
+      ui.overlay.classList.remove('show');
+    }
+  }
+
+  function drawBackground() {
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#21314a');
+    sky.addColorStop(1, '#5f7b49');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#365027';
+    ctx.fillRect(0, H * 0.55, W, H * 0.45);
+    for (let row = 0; row < ROWS; row++) {
+      for (let col = 0; col < COLS; col++) {
+        if (pathCells.has(`${col},${row}`)) continue;
+        ctx.fillStyle = (row + col) % 2 === 0 ? 'rgba(126,156,90,.18)' : 'rgba(96,131,72,.13)';
+        ctx.fillRect(col * CELL, row * CELL, CELL, CELL);
+      }
+    }
+  }
+
+  function tracePath() {
+    ctx.beginPath();
+    ctx.moveTo(pathPoints[0].x, pathPoints[0].y);
+    for (let i = 1; i < pathPoints.length; i++) ctx.lineTo(pathPoints[i].x, pathPoints[i].y);
+  }
+
+  function drawPath() {
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = CELL * .88; tracePath(); ctx.stroke();
+    ctx.strokeStyle = '#8d7653'; ctx.lineWidth = CELL * .74; tracePath(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,241,209,.10)'; ctx.lineWidth = CELL * .48; tracePath(); ctx.stroke();
+    const gate = pathPoints[pathPoints.length - 1];
+    ctx.fillStyle = '#6f5230'; ctx.fillRect(W - 54, gate.y - 65, 34, 130); ctx.fillRect(W - 20, gate.y - 65, 16, 130);
+    ctx.fillStyle = '#a78254'; ctx.fillRect(W - 54, gate.y - 18, 50, 36);
+  }
+
+  function drawBuildPreview() {
+    if (!selectedBuild || !hoveredCell || !myPlayer()) return;
+    const { col, row } = hoveredCell;
+    if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return;
+    const valid = canBuild(col, row) && myPlayer().gold >= towerTypes[selectedBuild].cost;
+    const x = col * CELL + CELL / 2;
+    const y = row * CELL + CELL / 2;
+    const stats = towerTypes[selectedBuild];
+    ctx.fillStyle = valid ? 'rgba(132,192,141,.18)' : 'rgba(212,106,94,.18)';
+    ctx.fillRect(col * CELL + 3, row * CELL + 3, CELL - 6, CELL - 6);
+    ctx.strokeStyle = valid ? 'rgba(132,192,141,.8)' : 'rgba(212,106,94,.8)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(col * CELL + 5, row * CELL + 5, CELL - 10, CELL - 10);
+    ctx.beginPath(); ctx.arc(x, y, stats.range, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,233,187,.05)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,233,187,.2)'; ctx.stroke();
+  }
+
+  function drawSelectionRange() {
+    const tower = state.towers.find(item => item.id === selectedTowerId);
+    if (!tower) return;
+    const stats = getTowerStats(tower);
+    ctx.beginPath(); ctx.arc(tower.x, tower.y, stats.range, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,233,187,.05)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,233,187,.28)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = '#fff1d1'; ctx.strokeRect(tower.col * CELL + 5, tower.row * CELL + 5, CELL - 10, CELL - 10);
+  }
+
+  function roundRect(context, x, y, width, height, radius) {
+    const r = Math.min(radius, width / 2, height / 2);
+    context.beginPath();
+    context.moveTo(x + r, y);
+    context.arcTo(x + width, y, x + width, y + height, r);
+    context.arcTo(x + width, y + height, x, y + height, r);
+    context.arcTo(x, y + height, x, y, r);
+    context.arcTo(x, y, x + width, y, r);
+    context.closePath();
+  }
+
+  function drawTowers() {
+    for (const tower of state.towers) {
+      const base = towerTypes[tower.type];
+      const owner = state.players.find(player => player.id === tower.ownerId);
+      ctx.save(); ctx.translate(tower.x, tower.y);
+      ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(3, 17, 24, 11, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#503420'; roundRect(ctx, -24, -22, 48, 44, 11); ctx.fill();
+      ctx.strokeStyle = base.color; ctx.lineWidth = 3; roundRect(ctx, -22, -20, 44, 40, 9); ctx.stroke();
+      ctx.rotate(tower.angle || -Math.PI / 2);
+      ctx.fillStyle = base.barrel; roundRect(ctx, 4, -7, tower.type === 'ballista' ? 30 : 26, 14, 4); ctx.fill();
+      ctx.fillStyle = base.color; ctx.beginPath(); ctx.arc(0, 0, tower.type === 'ballista' ? 15 : 13, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = normalizeColor(owner?.color);
+      ctx.beginPath(); ctx.arc(tower.x, tower.y - 25, 6, 0, Math.PI * 2); ctx.fill();
+      for (let i = 0; i < tower.level; i++) { ctx.fillStyle = base.color; ctx.beginPath(); ctx.arc(tower.x - 10 + i * 10, tower.y + 28, 3, 0, Math.PI * 2); ctx.fill(); }
+    }
+  }
+
+  function drawEnemies() {
+    for (const enemy of state.enemies) {
+      ctx.save(); ctx.translate(enemy.x, enemy.y);
+      if (enemy.slowTimer > 0) { ctx.fillStyle = 'rgba(158,180,255,.18)'; ctx.beginPath(); ctx.arc(0, 0, enemy.radius + 8, 0, Math.PI * 2); ctx.fill(); }
+      if (enemy.burnTimer > 0) { ctx.fillStyle = 'rgba(228,121,90,.16)'; ctx.beginPath(); ctx.arc(0, 0, enemy.radius + 11, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(2, enemy.radius * .72, enemy.radius * .92, enemy.radius * .42, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = enemy.color; ctx.beginPath(); ctx.arc(0, 0, enemy.radius, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = enemy.kind === 'warlord' ? 4 : 2; ctx.stroke();
+      ctx.restore();
+      const barW = enemy.radius * 2.2; const hpPct = Math.max(0, enemy.hp / enemy.maxHp);
+      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(enemy.x - barW / 2, enemy.y - enemy.radius - 11, barW, 5);
+      ctx.fillStyle = hpPct > .5 ? '#84c08d' : hpPct > .2 ? '#d9b15b' : '#d46a5e';
+      ctx.fillRect(enemy.x - barW / 2, enemy.y - enemy.radius - 11, barW * hpPct, 5);
+    }
+  }
+
+  function drawProjectiles() {
+    for (const shot of state.projectiles) {
+      ctx.fillStyle = shot.color; ctx.shadowColor = shot.color; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(shot.x, shot.y, shot.radius, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    }
+  }
+
+  function drawPaused() {
+    if (!state.kingdom.paused || state.kingdom.gameOver) return;
+    ctx.fillStyle = 'rgba(15,9,5,.56)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#fff2d3'; ctx.textAlign = 'center'; ctx.font = '800 44px Georgia'; ctx.fillText('BATTLE PAUSED', W / 2, H / 2);
+    ctx.font = '500 17px Georgia'; ctx.fillStyle = '#dbc9a7'; ctx.fillText('Press P or click Resume', W / 2, H / 2 + 30);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    drawBackground(); drawPath(); drawBuildPreview(); drawSelectionRange(); drawTowers(); drawEnemies(); drawProjectiles(); drawPaused();
+  }
+
+  function render() { renderUI(); draw(); }
+
+  ui.createRoomBtn.addEventListener('click', createRoom);
+  ui.joinRoomBtn.addEventListener('click', joinRoom);
+  ui.copyRoomBtn.addEventListener('click', async () => {
+    if (!roomCode) return;
+    await navigator.clipboard.writeText(roomCode);
+    setConnectionMessage(`Copied room code ${roomCode}.`);
+  });
+  ui.startWaveBtn.addEventListener('click', () => send({ type: 'start_wave' }));
+  ui.pauseBtn.addEventListener('click', () => send({ type: 'toggle_pause' }));
+  ui.speedBtn.addEventListener('click', () => send({ type: 'toggle_speed' }));
+  ui.donateBtn.addEventListener('click', () => send({ type: 'donate' }));
+  ui.restartBtn.addEventListener('click', () => send({ type: 'restart' }));
+  ui.upgradeBtn.addEventListener('click', () => { if (selectedTowerId) send({ type: 'upgrade_tower', towerId: selectedTowerId }); });
+  ui.sellBtn.addEventListener('click', () => { if (selectedTowerId) send({ type: 'sell_tower', towerId: selectedTowerId }); });
+  towerButtons.forEach(btn => btn.addEventListener('click', () => selectBuild(btn.dataset.type)));
+
+  canvas.addEventListener('pointerdown', boardClick);
+  canvas.addEventListener('pointermove', event => { hoveredCell = cellFromPointer(event); draw(); });
+  canvas.addEventListener('pointerleave', () => { hoveredCell = null; draw(); });
+  canvas.addEventListener('contextmenu', event => { event.preventDefault(); selectedBuild = null; selectedTowerId = null; renderUI(); draw(); });
+
+  window.addEventListener('keydown', event => {
+    if (['q', 'w', 'e', 'r'].includes(event.key.toLowerCase())) {
+      const map = { q: 'archer', w: 'ballista', e: 'frostMage', r: 'cinder' };
+      selectBuild(map[event.key.toLowerCase()]);
+      draw();
+    } else if (event.code === 'Space') { event.preventDefault(); send({ type: 'start_wave' }); }
+    else if (event.key.toLowerCase() === 'p') send({ type: 'toggle_pause' });
+    else if (event.key.toLowerCase() === 'f') send({ type: 'toggle_speed' });
+    else if (event.key === 'Escape') { selectedBuild = null; renderUI(); draw(); }
+  });
+
+  connect();
+  render();
+})();
+</script>
+</body>
+</html>
