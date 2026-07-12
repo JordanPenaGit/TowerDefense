@@ -41,7 +41,7 @@
       linear-gradient(180deg, #5d4bb3 0 12%, #34216d 12% 26%, #24154a 26% 100%);
     background-size: 12px 12px, 12px 12px, auto;
   }
-  .shell { width: min(1380px, 100%); }
+  .shell { width: min(1700px, 100%); }
   .banner {
     display: flex; justify-content: space-between; gap: 16px; align-items: end; margin-bottom: 14px;
     padding: 12px 14px;
@@ -96,7 +96,7 @@
   button:disabled { opacity: .45; cursor: not-allowed; }
   .primary { background: linear-gradient(180deg, #ffd96a 0 50%, #d48d2b 50% 100%); color: #2d1800; text-shadow: none; }
   .danger { color: #ffd0d0; }
-  .controls { grid-template-columns: 1fr 1fr; }
+  .controls { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .stats {
     display: grid; grid-template-columns: repeat(6, minmax(100px, 1fr)); gap: 10px; margin-bottom: 12px;
   }
@@ -106,10 +106,10 @@
   }
   .label { color: #e0d5a0; font-size: .68rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 900; }
   .value { margin-top: 2px; font-size: 1.3rem; font-weight: 900; color: #fff9d4; text-shadow: 2px 2px 0 #12091f; }
-  .main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; }
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 14px; }
   .board-wrap {
     position: relative; overflow: hidden; border-radius: 0; border: 4px solid var(--border);
-    background: #0e0a07; box-shadow: 0 8px 0 #12091f; aspect-ratio: 16 / 10;
+    background: #0e0a07; box-shadow: 0 8px 0 #12091f; aspect-ratio: 20 / 12;
   }
   canvas {
     width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none;
@@ -127,6 +127,7 @@
   .overlay-card h2 { margin: 0 0 8px; font-size: 2rem; text-shadow: 3px 3px 0 #12091f; }
   .overlay-card p { margin: 0 0 18px; color: var(--paper); line-height: 1.5; }
   .side { display: grid; gap: 12px; align-content: start; }
+  .player-grid { grid-template-columns: 1fr 1fr; }
   .player-card {
     border: 3px solid var(--border); border-radius: 0; padding: 10px; background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.04)); box-shadow: inset 0 2px 0 rgba(255,255,255,.08);
   }
@@ -154,8 +155,8 @@
   .small-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .hint-list { color: #d5c78f; font-size: .7rem; line-height: 1.55; margin-top: 9px; }
   .room-pill { font-weight: 900; color: #fff2d5; text-shadow: 1px 1px 0 #12091f; }
-  @media (max-width: 980px) { .topbar, .main { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(3, 1fr); } }
-  @media (max-width: 620px) { body { padding: 8px; } .stats { grid-template-columns: repeat(2, 1fr); } .controls, .lobby-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 980px) { .topbar, .main { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(3, 1fr); } .player-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 620px) { body { padding: 8px; } .stats { grid-template-columns: repeat(2, 1fr); } .controls, .lobby-grid, .player-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -163,7 +164,7 @@
   <div class="banner">
     <div>
       <h1>King's March</h1>
-      <div class="subtitle">Real-time online co-op tower defense for up to four defenders.</div>
+      <div class="subtitle">Real-time online co-op tower defense for up to eight defenders.</div>
     </div>
     <div class="crest">Royal Chronicle Best: <span id="bestScore">0</span></div>
   </div>
@@ -191,8 +192,9 @@
         <button id="pauseBtn" disabled>Pause</button>
         <button id="speedBtn" disabled>Speed 1×</button>
         <button id="donateBtn" disabled>Gift 50 Crowns</button>
+        <button id="soundBtn">Sound: On</button>
       </div>
-      <div class="hint-list">Each connected browser controls one defender. Share the room code with friends, then build together.</div>
+      <div class="hint-list">Each connected browser controls one defender. Share the room code with up to seven friends and build together.</div>
     </section>
   </div>
 
@@ -207,7 +209,7 @@
 
   <div class="main">
     <div class="board-wrap">
-      <canvas id="game" width="1280" height="800"></canvas>
+      <canvas id="game" width="1600" height="960"></canvas>
       <div id="overlay" class="overlay">
         <div class="overlay-card">
           <h2 id="overlayTitle">The Gate Has Fallen</h2>
@@ -226,13 +228,13 @@
       <section class="panel">
         <div class="section-title">Build Defenses</div>
         <div class="tower-list">
-          <button class="tower-btn" data-type="archer"><span class="tower-icon" style="background:#e9c46a">🏹</span><span><div class="tower-name">Archer Keep</div><div class="tower-desc">Reliable range and swift arrows</div></span><span class="tower-cost">90</span></button>
-          <button class="tower-btn" data-type="ballista"><span class="tower-icon" style="background:#cf8a54">⚔️</span><span><div class="tower-name">Ballista Post</div><div class="tower-desc">Heavy bolts with brutal damage</div></span><span class="tower-cost">135</span></button>
-          <button class="tower-btn" data-type="frostMage"><span class="tower-icon" style="background:#9eb4ff">✦</span><span><div class="tower-name">Frost Mage</div><div class="tower-desc">Chills raiders and controls pace</div></span><span class="tower-cost">160</span></button>
-          <button class="tower-btn" data-type="cinder"><span class="tower-icon" style="background:#e4795a">🔥</span><span><div class="tower-name">Cinder Forge</div><div class="tower-desc">Burning blasts and splash fire</div></span><span class="tower-cost">205</span></button>
+          <button class="tower-btn" data-type="archer"><span class="tower-icon" style="background:#e9c46a">🏹</span><span><div class="tower-name">Archer Keep</div><div class="tower-desc">Reliable range and swift arrows</div></span><span class="tower-cost">95</span></button>
+          <button class="tower-btn" data-type="ballista"><span class="tower-icon" style="background:#cf8a54">⚔️</span><span><div class="tower-name">Ballista Post</div><div class="tower-desc">Heavy bolts with brutal damage</div></span><span class="tower-cost">145</span></button>
+          <button class="tower-btn" data-type="frostMage"><span class="tower-icon" style="background:#9eb4ff">✦</span><span><div class="tower-name">Frost Mage</div><div class="tower-desc">Chills raiders and controls pace</div></span><span class="tower-cost">170</span></button>
+          <button class="tower-btn" data-type="cinder"><span class="tower-icon" style="background:#e4795a">🔥</span><span><div class="tower-name">Cinder Forge</div><div class="tower-desc">Burning blasts and splash fire</div></span><span class="tower-cost">220</span></button>
         </div>
         <div id="gameMessage" class="message">Join a room to start placing defenses.</div>
-        <div class="hint-list">Keys: Q/W/E/R choose tower · Space start wave · P pause · F speed · Esc cancel build</div>
+        <div class="hint-list">Keys: Q/W/E/R choose tower · Space start wave · P pause · F speed · Esc cancel build · tuned for 8-player rooms</div>
       </section>
 
       <section class="panel">
@@ -269,21 +271,21 @@
   const ctx = canvas.getContext('2d');
   const W = canvas.width;
   const H = canvas.height;
-  const COLS = 16;
-  const ROWS = 10;
+  const COLS = 20;
+  const ROWS = 12;
   const CELL = W / COLS;
 
   const towerTypes = {
-    archer: { name: 'Archer Keep', cost: 80, damage: 14, range: 175, rate: 2.1, color: '#e9c46a', barrel: '#8b5a2b', trait: 'Long range' },
-    ballista: { name: 'Ballista Post', cost: 125, damage: 36, range: 150, rate: 0.82, color: '#cf8a54', barrel: '#6d4322', trait: 'Heavy bolts' },
-    frostMage: { name: 'Frost Mage', cost: 150, damage: 16, range: 155, rate: 1.28, color: '#9eb4ff', barrel: '#5d6fb0', trait: 'Slows foes' },
-    cinder: { name: 'Cinder Forge', cost: 190, damage: 26, range: 145, rate: 0.9, color: '#e4795a', barrel: '#7a2f1d', trait: 'Splash fire' }
+    archer: { name: 'Archer Keep', cost: 95, damage: 14, range: 175, rate: 2.1, color: '#e9c46a', barrel: '#8b5a2b', trait: 'Long range' },
+    ballista: { name: 'Ballista Post', cost: 145, damage: 36, range: 150, rate: 0.82, color: '#cf8a54', barrel: '#6d4322', trait: 'Heavy bolts' },
+    frostMage: { name: 'Frost Mage', cost: 170, damage: 16, range: 155, rate: 1.28, color: '#9eb4ff', barrel: '#5d6fb0', trait: 'Slows foes' },
+    cinder: { name: 'Cinder Forge', cost: 220, damage: 26, range: 145, rate: 0.9, color: '#e4795a', barrel: '#7a2f1d', trait: 'Splash fire' }
   };
 
   const MAPS = {
-    kingsroad: { id: 'kingsroad', name: "King's Road", gridPath: [[-1,1],[3,1],[3,5],[6,5],[6,2],[10,2],[10,7],[13,7],[13,4],[16,4]] },
-    riverbend: { id: 'riverbend', name: 'River Bend', gridPath: [[-1,2],[2,2],[2,7],[5,7],[5,3],[8,3],[8,8],[12,8],[12,1],[16,1]] },
-    highpass: { id: 'highpass', name: 'High Pass', gridPath: [[-1,7],[3,7],[3,3],[7,3],[7,6],[9,6],[9,1],[14,1],[14,5],[16,5]] }
+    kingsroad: { id: 'kingsroad', name: "King's Road", gridPath: [[-1,1],[4,1],[4,6],[7,6],[7,2],[12,2],[12,8],[16,8],[16,4],[20,4]] },
+    riverbend: { id: 'riverbend', name: 'River Bend', gridPath: [[-1,2],[3,2],[3,8],[6,8],[6,4],[10,4],[10,9],[15,9],[15,1],[20,1]] },
+    highpass: { id: 'highpass', name: 'High Pass', gridPath: [[-1,8],[4,8],[4,3],[8,3],[8,7],[11,7],[11,1],[17,1],[17,6],[20,6]] }
   };
 
   function createMapRuntime(mapId) {
@@ -322,6 +324,7 @@
     pauseBtn: document.getElementById('pauseBtn'),
     speedBtn: document.getElementById('speedBtn'),
     donateBtn: document.getElementById('donateBtn'),
+    soundBtn: document.getElementById('soundBtn'),
     gameMessage: document.getElementById('gameMessage'),
     emptySelection: document.getElementById('emptySelection'),
     towerSelection: document.getElementById('towerSelection'),
@@ -354,11 +357,75 @@
   let selectedTowerId = null;
   let hoveredCell = null;
   let currentMap = createMapRuntime('kingsroad');
+  let audioEnabled = true;
+  let audioCtx = null;
+  let previousState = null;
 
   function setConnectionMessage(text) { ui.connectionMessage.textContent = text; }
   function send(message) { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message)); }
   function myPlayer() { return state.players.find(player => player.id === myId) || null; }
   function normalizeColor(color) { return color || '#fff2d5'; }
+
+  function ensureAudio() {
+    if (!audioEnabled) return null;
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function beep({ freq = 440, freqEnd = freq, type = 'square', duration = 0.08, volume = 0.03, attack = 0.002, delay = 0 } = {}) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const start = ctx.currentTime + delay;
+    const end = start + duration;
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+    osc.frequency.linearRampToValueAtTime(freqEnd, end);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(volume, start + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(start);
+    osc.stop(end + 0.01);
+  }
+
+  function playSfx(name) {
+    if (!audioEnabled) return;
+    const patterns = {
+      build: () => { beep({ freq: 420, freqEnd: 620, duration: 0.06, volume: 0.035 }); beep({ freq: 660, freqEnd: 760, duration: 0.05, volume: 0.03, delay: 0.05 }); },
+      upgrade: () => { beep({ freq: 520, freqEnd: 780, duration: 0.08, volume: 0.04 }); beep({ freq: 820, freqEnd: 980, duration: 0.06, volume: 0.03, delay: 0.06 }); },
+      sell: () => { beep({ freq: 700, freqEnd: 480, duration: 0.07, volume: 0.03, type: 'triangle' }); },
+      wave: () => { beep({ freq: 260, freqEnd: 330, duration: 0.08, volume: 0.04, type: 'square' }); beep({ freq: 392, freqEnd: 494, duration: 0.08, volume: 0.04, type: 'square', delay: 0.09 }); },
+      hit: () => { beep({ freq: 180, freqEnd: 120, duration: 0.035, volume: 0.02, type: 'square' }); },
+      kill: () => { beep({ freq: 720, freqEnd: 920, duration: 0.05, volume: 0.03, type: 'triangle' }); },
+      pause: () => { beep({ freq: 300, freqEnd: 250, duration: 0.05, volume: 0.025 }); },
+      speed: () => { beep({ freq: 500, freqEnd: 650, duration: 0.04, volume: 0.025 }); },
+      donate: () => { beep({ freq: 660, freqEnd: 880, duration: 0.06, volume: 0.03, type: 'triangle' }); },
+      gameover: () => { beep({ freq: 280, freqEnd: 180, duration: 0.16, volume: 0.05, type: 'sawtooth' }); beep({ freq: 160, freqEnd: 110, duration: 0.2, volume: 0.04, type: 'triangle', delay: 0.12 }); },
+      select: () => { beep({ freq: 540, freqEnd: 600, duration: 0.03, volume: 0.02 }); }
+    };
+    patterns[name]?.();
+  }
+
+  function inspectStateChanges(nextState) {
+    if (!previousState) {
+      previousState = JSON.parse(JSON.stringify(nextState));
+      return;
+    }
+    if (nextState.kingdom.wave > previousState.kingdom.wave) playSfx('wave');
+    if ((nextState.towers?.length || 0) > (previousState.towers?.length || 0)) playSfx('build');
+    if ((nextState.towers?.length || 0) < (previousState.towers?.length || 0)) playSfx('sell');
+    const prevKills = (previousState.players || []).reduce((sum, p) => sum + (p.kills || 0), 0);
+    const nextKills = (nextState.players || []).reduce((sum, p) => sum + (p.kills || 0), 0);
+    if (nextKills > prevKills) playSfx('kill');
+    if ((nextState.enemies?.length || 0) < (previousState.enemies?.length || 0) && !(nextKills > prevKills)) playSfx('hit');
+    if (nextState.kingdom.paused !== previousState.kingdom.paused) playSfx('pause');
+    if (nextState.kingdom.speed !== previousState.kingdom.speed) playSfx('speed');
+    if (nextState.kingdom.gameOver && !previousState.kingdom.gameOver) playSfx('gameover');
+    previousState = JSON.parse(JSON.stringify(nextState));
+  }
 
   function connect() {
     if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
@@ -376,6 +443,7 @@
         roomCode = msg.roomCode;
         myId = msg.me;
         state = msg.state;
+        inspectStateChanges(state);
         currentMap = createMapRuntime(state.mapId || 'kingsroad');
         ui.roomCode.textContent = roomCode || '—';
         ui.roomInput.value = roomCode || ui.roomInput.value;
@@ -448,6 +516,7 @@
     if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return;
     if (selectedBuild) {
       if (!canBuild(col, row)) return;
+      ensureAudio();
       send({ type: 'place_tower', towerType: selectedBuild, col, row });
       return;
     }
@@ -523,6 +592,7 @@
     ui.pauseBtn.disabled = !connected;
     ui.speedBtn.disabled = !connected;
     ui.donateBtn.disabled = !connected || state.players.filter(player => player.connected).length < 2;
+    ui.soundBtn.textContent = `Sound: ${audioEnabled ? 'On' : 'Off'}`;
     ui.startWaveBtn.textContent = state.kingdom.waveActive ? `Wave ${state.kingdom.wave} Marching` : `Begin Wave ${state.kingdom.wave + 1}`;
     ui.pauseBtn.textContent = state.kingdom.paused ? 'Resume' : 'Pause';
     ui.speedBtn.textContent = `Speed ${state.kingdom.speed}×`;
@@ -829,14 +899,15 @@
     await navigator.clipboard.writeText(roomCode);
     setConnectionMessage(`Copied room code ${roomCode}.`);
   });
-  ui.startWaveBtn.addEventListener('click', () => send({ type: 'start_wave' }));
-  ui.pauseBtn.addEventListener('click', () => send({ type: 'toggle_pause' }));
-  ui.speedBtn.addEventListener('click', () => send({ type: 'toggle_speed' }));
-  ui.donateBtn.addEventListener('click', () => send({ type: 'donate' }));
-  ui.restartBtn.addEventListener('click', () => send({ type: 'restart' }));
-  ui.upgradeBtn.addEventListener('click', () => { if (selectedTowerId) send({ type: 'upgrade_tower', towerId: selectedTowerId }); });
-  ui.sellBtn.addEventListener('click', () => { if (selectedTowerId) send({ type: 'sell_tower', towerId: selectedTowerId }); });
-  towerButtons.forEach(btn => btn.addEventListener('click', () => selectBuild(btn.dataset.type)));
+  ui.startWaveBtn.addEventListener('click', () => { ensureAudio(); send({ type: 'start_wave' }); });
+  ui.pauseBtn.addEventListener('click', () => { ensureAudio(); send({ type: 'toggle_pause' }); });
+  ui.speedBtn.addEventListener('click', () => { ensureAudio(); send({ type: 'toggle_speed' }); });
+  ui.donateBtn.addEventListener('click', () => { ensureAudio(); playSfx('donate'); send({ type: 'donate' }); });
+  ui.soundBtn.addEventListener('click', () => { audioEnabled = !audioEnabled; if (audioEnabled) { ensureAudio(); playSfx('select'); } renderUI(); });
+  ui.restartBtn.addEventListener('click', () => { ensureAudio(); send({ type: 'restart' }); });
+  ui.upgradeBtn.addEventListener('click', () => { if (selectedTowerId) { ensureAudio(); playSfx('upgrade'); send({ type: 'upgrade_tower', towerId: selectedTowerId }); } });
+  ui.sellBtn.addEventListener('click', () => { if (selectedTowerId) { ensureAudio(); playSfx('sell'); send({ type: 'sell_tower', towerId: selectedTowerId }); } });
+  towerButtons.forEach(btn => btn.addEventListener('click', () => { ensureAudio(); playSfx('select'); selectBuild(btn.dataset.type); }));
 
   canvas.addEventListener('pointerdown', boardClick);
   canvas.addEventListener('pointermove', event => { hoveredCell = cellFromPointer(event); draw(); });

@@ -7,25 +7,25 @@ const { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
 
-const COLORS = ['#d9b15b', '#89b7ff', '#86c38d', '#bb9df2'];
-const BADGES = ['🦁', '🛡️', '🌲', '🐉'];
-const TITLES = ['House Amber', 'House Azure', 'House Pine', 'House Violet'];
+const COLORS = ['#d9b15b', '#89b7ff', '#86c38d', '#bb9df2', '#ff8db3', '#6ee7ff', '#ffb86a', '#c2ff72'];
+const BADGES = ['🦁', '🛡️', '🌲', '🐉', '🦊', '🦅', '🐗', '🦄'];
+const TITLES = ['House Amber', 'House Azure', 'House Pine', 'House Violet', 'House Rose', 'House Gale', 'House Ember', 'House Star'];
 
 const towerTypes = {
-  archer: { name: 'Archer Keep', cost: 80, damage: 14, range: 175, rate: 2.1, projectileSpeed: 640, color: '#e9c46a', trait: 'Long range' },
-  ballista: { name: 'Ballista Post', cost: 125, damage: 36, range: 150, rate: 0.82, projectileSpeed: 500, color: '#cf8a54', trait: 'Heavy bolts' },
-  frostMage: { name: 'Frost Mage', cost: 150, damage: 16, range: 155, rate: 1.28, projectileSpeed: 520, slow: 0.55, slowDuration: 1.55, color: '#9eb4ff', trait: 'Slows foes' },
-  cinder: { name: 'Cinder Forge', cost: 190, damage: 26, range: 145, rate: 0.9, projectileSpeed: 430, splash: 50, color: '#e4795a', trait: 'Splash fire' }
+  archer: { name: 'Archer Keep', cost: 95, damage: 14, range: 175, rate: 2.1, projectileSpeed: 640, color: '#e9c46a', trait: 'Long range' },
+  ballista: { name: 'Ballista Post', cost: 145, damage: 36, range: 150, rate: 0.82, projectileSpeed: 500, color: '#cf8a54', trait: 'Heavy bolts' },
+  frostMage: { name: 'Frost Mage', cost: 170, damage: 16, range: 155, rate: 1.28, projectileSpeed: 520, slow: 0.55, slowDuration: 1.55, color: '#9eb4ff', trait: 'Slows foes' },
+  cinder: { name: 'Cinder Forge', cost: 220, damage: 26, range: 145, rate: 0.9, projectileSpeed: 430, splash: 50, color: '#e4795a', trait: 'Splash fire' }
 };
 
-const COLS = 16;
-const ROWS = 10;
-const W = 1280;
+const COLS = 20;
+const ROWS = 12;
+const W = 1600;
 const CELL = W / COLS;
 const MAPS = [
-  { id: 'kingsroad', name: "King's Road", gridPath: [[-1,1],[3,1],[3,5],[6,5],[6,2],[10,2],[10,7],[13,7],[13,4],[16,4]] },
-  { id: 'riverbend', name: 'River Bend', gridPath: [[-1,2],[2,2],[2,7],[5,7],[5,3],[8,3],[8,8],[12,8],[12,1],[16,1]] },
-  { id: 'highpass', name: 'High Pass', gridPath: [[-1,7],[3,7],[3,3],[7,3],[7,6],[9,6],[9,1],[14,1],[14,5],[16,5]] }
+  { id: 'kingsroad', name: "King's Road", gridPath: [[-1,1],[4,1],[4,6],[7,6],[7,2],[12,2],[12,8],[16,8],[16,4],[20,4]] },
+  { id: 'riverbend', name: 'River Bend', gridPath: [[-1,2],[3,2],[3,8],[6,8],[6,4],[10,4],[10,9],[15,9],[15,1],[20,1]] },
+  { id: 'highpass', name: 'High Pass', gridPath: [[-1,8],[4,8],[4,3],[8,3],[8,7],[11,7],[11,1],[17,1],[17,6],[20,6]] }
 ];
 
 function mapById(mapId) {
@@ -61,7 +61,7 @@ function randomMapId(excludeId) {
 function createBaseState(mapId = MAPS[0].id) {
   const map = mapById(mapId);
   return {
-    kingdom: { lives: 20, wave: 0, score: 0, paused: false, speed: 1, waveActive: false, gameOver: false },
+    kingdom: { lives: 28, wave: 0, score: 0, paused: false, speed: 1, waveActive: false, gameOver: false },
     mapId: map.id,
     mapName: map.name,
     players: [],
@@ -100,7 +100,7 @@ function makePlayer(name, index) {
     title: TITLES[index],
     badge: BADGES[index],
     color: COLORS[index],
-    gold: 240 + index * 25,
+    gold: 170 + index * 10,
     kills: 0,
     score: 0,
     built: 0,
@@ -169,7 +169,7 @@ function getSellValue(tower) {
 }
 
 function makeWave(wave, playerCount) {
-  const count = 10 + wave * 3 + Math.max(0, playerCount - 1) * 3;
+  const count = 14 + wave * 4 + Math.max(0, playerCount - 1) * 4;
   const queue = [];
   for (let i = 0; i < count; i++) {
     let kind = 'raider';
@@ -193,7 +193,7 @@ function createEnemy(room, kind) {
     warlock: { hp: 148, speed: 58, radius: 16, reward: 32, color: '#8b69c8', armor: 0.08 },
     warlord: { hp: 820, speed: 40, radius: 24, reward: 120, color: '#b2473a', armor: 0.14 }
   }[kind];
-  const hp = Math.round(specs.hp * scale * (1 + (playerCount - 1) * 0.15));
+  const hp = Math.round(specs.hp * scale * (1 + (playerCount - 1) * 0.12));
   room.state.enemies.push({
     id: room.state.nextEnemyId++, kind,
     x: room.mapRuntime.pathPoints[0].x, y: room.mapRuntime.pathPoints[0].y, segment: 1,
@@ -484,7 +484,7 @@ function assignPlayer(room, ws, requestedName) {
     ws.playerId = existing.id;
     return existing;
   }
-  if (room.state.players.length >= 4) return null;
+  if (room.state.players.length >= 8) return null;
   const player = makePlayer(requestedName, room.state.players.length);
   room.state.players.push(player);
   ws.playerId = player.id;
@@ -535,7 +535,7 @@ wss.on('connection', ws => {
       if (!roomCode || !rooms.has(roomCode)) return send(ws, { type: 'error', message: 'Room not found.' });
       const room = getRoom(roomCode);
       const player = assignPlayer(room, ws, msg.name);
-      if (!player) return send(ws, { type: 'error', message: 'Room is full (max 4 players).' });
+      if (!player) return send(ws, { type: 'error', message: 'Room is full (max 8 players).' });
       room.sockets.add(ws);
       ws.roomCode = roomCode;
       setMessage(room, `${player.name} joined the war council.`);
