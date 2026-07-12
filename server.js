@@ -12,10 +12,12 @@ const BADGES = ['🦁', '🛡️', '🌲', '🐉', '🦊', '🦅', '🐗', '🦄
 const TITLES = ['House Amber', 'House Azure', 'House Pine', 'House Violet', 'House Rose', 'House Gale', 'House Ember', 'House Star'];
 
 const towerTypes = {
-  archer: { name: 'Archer Keep', cost: 95, damage: 14, range: 175, rate: 2.1, projectileSpeed: 640, color: '#e9c46a', trait: 'Long range' },
-  ballista: { name: 'Ballista Post', cost: 145, damage: 36, range: 150, rate: 0.82, projectileSpeed: 500, color: '#cf8a54', trait: 'Heavy bolts' },
-  frostMage: { name: 'Frost Mage', cost: 170, damage: 16, range: 155, rate: 1.28, projectileSpeed: 520, slow: 0.55, slowDuration: 1.55, color: '#9eb4ff', trait: 'Slows foes' },
-  cinder: { name: 'Cinder Forge', cost: 220, damage: 26, range: 145, rate: 0.9, projectileSpeed: 430, splash: 50, color: '#e4795a', trait: 'Splash fire' }
+  archer: { name: 'Archer Keep', cost: 90, damage: 13, range: 185, rate: 2.35, projectileSpeed: 640, color: '#e9c46a', trait: 'Long range' },
+  ballista: { name: 'Ballista Post', cost: 155, damage: 44, range: 160, rate: 0.72, projectileSpeed: 500, color: '#cf8a54', trait: 'Heavy bolts' },
+  frostMage: { name: 'Frost Mage', cost: 165, damage: 14, range: 165, rate: 1.18, projectileSpeed: 520, slow: 0.5, slowDuration: 1.8, color: '#9eb4ff', trait: 'Slows foes' },
+  cinder: { name: 'Cinder Forge', cost: 230, damage: 24, range: 150, rate: 0.82, projectileSpeed: 430, splash: 56, color: '#e4795a', trait: 'Splash fire' },
+  storm: { name: 'Storm Spire', cost: 225, damage: 16, range: 165, rate: 1.22, projectileSpeed: 760, color: '#7cf0ff', trait: 'Chains lightning', chain: 1 },
+  mortar: { name: 'Mortar Keep', cost: 265, damage: 52, range: 250, rate: 0.42, projectileSpeed: 300, color: '#c7ff7a', trait: 'Long splash', splash: 90 }
 };
 
 const COLS = 20;
@@ -23,22 +25,42 @@ const ROWS = 12;
 const W = 1600;
 const CELL = W / COLS;
 const MAPS = [
-  { id: 'kingsroad', name: "King's Road", gridPath: [[-1,1],[4,1],[4,6],[7,6],[7,2],[12,2],[12,8],[16,8],[16,4],[20,4]] },
-  { id: 'riverbend', name: 'River Bend', gridPath: [[-1,2],[3,2],[3,8],[6,8],[6,4],[10,4],[10,9],[15,9],[15,1],[20,1]] },
-  { id: 'highpass', name: 'High Pass', gridPath: [[-1,8],[4,8],[4,3],[8,3],[8,7],[11,7],[11,1],[17,1],[17,6],[20,6]] }
+  {
+    id: 'kingsroad',
+    name: "King's Road",
+    lanes: [
+      [[-1,1],[4,1],[4,5],[9,5],[9,3],[14,3],[14,6],[17,6],[17,5],[20,5]],
+      [[-1,9],[5,9],[5,7],[10,7],[10,8],[14,8],[14,6],[17,6],[17,5],[20,5]]
+    ]
+  },
+  {
+    id: 'riverbend',
+    name: 'River Bend',
+    lanes: [
+      [[-1,2],[3,2],[3,4],[8,4],[8,6],[12,6],[12,5],[16,5],[16,4],[20,4]],
+      [[-1,10],[4,10],[4,8],[9,8],[9,6],[12,6],[12,5],[16,5],[16,4],[20,4]]
+    ]
+  },
+  {
+    id: 'highpass',
+    name: 'High Pass',
+    lanes: [
+      [[-1,1],[5,1],[5,3],[10,3],[10,5],[14,5],[14,4],[18,4],[18,5],[20,5]],
+      [[-1,10],[6,10],[6,8],[11,8],[11,6],[14,6],[14,5],[18,5],[18,5],[20,5]]
+    ]
+  }
 ];
 
 function mapById(mapId) {
   return MAPS.find(map => map.id === mapId) || MAPS[0];
 }
 
-function buildMapRuntime(mapId) {
-  const map = mapById(mapId);
-  const pathPoints = map.gridPath.map(([gx, gy]) => ({ x: gx * CELL + CELL / 2, y: gy * CELL + CELL / 2 }));
+function buildLaneRuntime(gridPath) {
+  const pathPoints = gridPath.map(([gx, gy]) => ({ x: gx * CELL + CELL / 2, y: gy * CELL + CELL / 2 }));
   const pathCells = new Set();
-  for (let i = 0; i < map.gridPath.length - 1; i++) {
-    const [x1, y1] = map.gridPath[i];
-    const [x2, y2] = map.gridPath[i + 1];
+  for (let i = 0; i < gridPath.length - 1; i++) {
+    const [x1, y1] = gridPath[i];
+    const [x2, y2] = gridPath[i + 1];
     if (x1 === x2) {
       const start = Math.min(y1, y2);
       const end = Math.max(y1, y2);
@@ -49,7 +71,15 @@ function buildMapRuntime(mapId) {
       for (let x = start; x <= end; x++) if (x >= 0 && x < COLS && y1 >= 0 && y1 < ROWS) pathCells.add(`${x},${y1}`);
     }
   }
-  return { map, pathPoints, pathCells };
+  return { gridPath, pathPoints, pathCells };
+}
+
+function buildMapRuntime(mapId) {
+  const map = mapById(mapId);
+  const lanes = map.lanes.map(buildLaneRuntime);
+  const pathCells = new Set();
+  for (const lane of lanes) for (const cell of lane.pathCells) pathCells.add(cell);
+  return { map, lanes, pathCells };
 }
 
 function randomMapId(excludeId) {
@@ -73,7 +103,7 @@ function createBaseState(mapId = MAPS[0].id) {
     spawnTimer: 0,
     nextEnemyId: 1,
     nextTowerId: 1,
-    message: 'Join the room, choose a tower, and defend the royal road.',
+    message: 'Join the room, choose a tower, and defend the twin roads.' ,
     bestScore: 0
   };
 }
@@ -100,7 +130,7 @@ function makePlayer(name, index) {
     title: TITLES[index],
     badge: BADGES[index],
     color: COLORS[index],
-    gold: 170 + index * 10,
+    gold: 185 + index * 8,
     kills: 0,
     score: 0,
     built: 0,
@@ -168,40 +198,50 @@ function getSellValue(tower) {
   return Math.floor(tower.spent * 0.72);
 }
 
-function makeWave(wave, playerCount) {
-  const count = 14 + wave * 4 + Math.max(0, playerCount - 1) * 4;
+function makeWave(wave, playerCount, laneCount) {
+  const count = 12 + wave * 4 + Math.max(0, playerCount - 1) * 3;
   const queue = [];
   for (let i = 0; i < count; i++) {
     let kind = 'raider';
     if (wave >= 2 && i % 4 === 3) kind = 'scout';
+    if (wave >= 3 && i % 5 === 4) kind = 'rogue';
     if (wave >= 4 && i % 6 === 5) kind = 'brute';
-    if (wave >= 5 && i % 8 === 7) kind = 'warlock';
+    if (wave >= 5 && i % 7 === 6) kind = 'shaman';
+    if (wave >= 6 && i % 8 === 7) kind = 'warlock';
+    if (wave >= 7 && i % 9 === 8) kind = 'ram';
     if (wave % 5 === 0 && i === count - 1) kind = 'warlord';
-    queue.push(kind);
+    else if (wave % 5 === 0 && i === count - 2) kind = 'ram';
+    queue.push({ kind, lane: i % laneCount });
   }
   return queue;
 }
 
-function createEnemy(room, kind) {
+function createEnemy(room, payload) {
+  const kind = payload.kind;
+  const laneIndex = payload.lane || 0;
+  const lane = room.mapRuntime.lanes[laneIndex] || room.mapRuntime.lanes[0];
   const wave = room.state.kingdom.wave;
   const playerCount = Math.max(1, activePlayers(room).length);
   const scale = Math.pow(1.17, wave - 1);
   const specs = {
-    raider: { hp: 78, speed: 64, radius: 15, reward: 13, color: '#c76858' },
-    scout: { hp: 58, speed: 108, radius: 12, reward: 15, color: '#d9a55d' },
-    brute: { hp: 210, speed: 48, radius: 18, reward: 28, color: '#7f8e97', armor: 0.18 },
-    warlock: { hp: 148, speed: 58, radius: 16, reward: 32, color: '#8b69c8', armor: 0.08 },
-    warlord: { hp: 820, speed: 40, radius: 24, reward: 120, color: '#b2473a', armor: 0.14 }
+    raider: { hp: 84, speed: 60, radius: 15, reward: 12, color: '#c76858' },
+    scout: { hp: 52, speed: 118, radius: 12, reward: 13, color: '#d9a55d' },
+    rogue: { hp: 64, speed: 132, radius: 12, reward: 15, color: '#ff8db3', armor: 0.02 },
+    brute: { hp: 260, speed: 42, radius: 18, reward: 26, color: '#7f8e97', armor: 0.24 },
+    shaman: { hp: 150, speed: 50, radius: 16, reward: 28, color: '#6ee7ff', regen: 4 },
+    warlock: { hp: 170, speed: 56, radius: 16, reward: 34, color: '#8b69c8', armor: 0.12 },
+    ram: { hp: 420, speed: 60, radius: 20, reward: 42, color: '#c2ff72', armor: 0.18 },
+    warlord: { hp: 980, speed: 34, radius: 24, reward: 110, color: '#b2473a', armor: 0.18 }
   }[kind];
-  const hp = Math.round(specs.hp * scale * (1 + (playerCount - 1) * 0.12));
+  const hp = Math.round(specs.hp * scale * (1 + (playerCount - 1) * 0.1));
   room.state.enemies.push({
-    id: room.state.nextEnemyId++, kind,
-    x: room.mapRuntime.pathPoints[0].x, y: room.mapRuntime.pathPoints[0].y, segment: 1,
+    id: room.state.nextEnemyId++, kind, lane: laneIndex,
+    x: lane.pathPoints[0].x, y: lane.pathPoints[0].y, segment: 1,
     hp, maxHp: hp,
     baseSpeed: specs.speed * (1 + Math.min(wave, 20) * 0.012),
     radius: specs.radius, reward: specs.reward + Math.floor(wave * 0.8),
     color: specs.color, armor: specs.armor || 0, slowTimer: 0, slowAmount: 1,
-    burnTimer: 0, burnDamage: 0, burnTowerId: null, progress: 0, dead: false
+    burnTimer: 0, burnDamage: 0, burnTowerId: null, regen: specs.regen || 0, progress: 0, dead: false
   });
 }
 
@@ -244,6 +284,13 @@ function damageEnemy(room, enemy, damage, tower, effects = {}) {
 
 function hitEnemy(room, shot, enemy) {
   const splashTargets = [enemy];
+  if (shot.chain) {
+    const chained = room.state.enemies
+      .filter(other => other !== enemy && !other.dead)
+      .sort((a, b) => ((a.x - enemy.x) ** 2 + (a.y - enemy.y) ** 2) - ((b.x - enemy.x) ** 2 + (b.y - enemy.y) ** 2))
+      .slice(0, shot.chain);
+    splashTargets.push(...chained);
+  }
   if (shot.splash) {
     for (const other of room.state.enemies) {
       if (other === enemy || other.dead) continue;
@@ -287,7 +334,7 @@ function startWave(room) {
   if (room.state.kingdom.gameOver || room.state.kingdom.waveActive) return;
   room.state.kingdom.wave += 1;
   room.state.kingdom.waveActive = true;
-  room.state.waveQueue = makeWave(room.state.kingdom.wave, Math.max(1, activePlayers(room).length));
+  room.state.waveQueue = makeWave(room.state.kingdom.wave, Math.max(1, activePlayers(room).length), room.mapRuntime.lanes.length);
   room.state.spawnTimer = 0.15;
   setMessage(room, `Wave ${room.state.kingdom.wave} begins on ${room.state.mapName}. Hold the line.`);
 }
@@ -308,20 +355,22 @@ function updateRoom(room, dt) {
     state.spawnTimer -= dt;
     if (state.spawnTimer <= 0) {
       createEnemy(room, state.waveQueue.shift());
-      state.spawnTimer = Math.max(0.28, 0.72 - state.kingdom.wave * 0.012);
+      state.spawnTimer = Math.max(0.32, 0.78 - state.kingdom.wave * 0.01);
     }
   }
 
   for (const enemy of state.enemies) {
     if (enemy.dead) continue;
     if (enemy.slowTimer > 0) enemy.slowTimer -= dt;
+    if (enemy.regen > 0 && enemy.hp > 0 && enemy.hp < enemy.maxHp) enemy.hp = Math.min(enemy.maxHp, enemy.hp + enemy.regen * dt * 3);
     if (enemy.burnTimer > 0) {
       enemy.burnTimer -= dt;
       const burnTower = towerById(room, enemy.burnTowerId) || state.towers[0];
       if (burnTower) damageEnemy(room, enemy, enemy.burnDamage * dt * 4, burnTower);
       if (enemy.dead) continue;
     }
-    const target = room.mapRuntime.pathPoints[enemy.segment];
+    const lane = room.mapRuntime.lanes[enemy.lane] || room.mapRuntime.lanes[0];
+    const target = lane.pathPoints[enemy.segment];
     const dx = target.x - enemy.x;
     const dy = target.y - enemy.y;
     const distance = Math.hypot(dx, dy);
@@ -331,7 +380,7 @@ function updateRoom(room, dt) {
       enemy.x = target.x;
       enemy.y = target.y;
       enemy.segment += 1;
-      if (enemy.segment >= room.mapRuntime.pathPoints.length) {
+      if (enemy.segment >= lane.pathPoints.length) {
         enemy.dead = true;
         state.kingdom.lives -= 1;
         if (state.kingdom.lives <= 0) endGame(room);
@@ -359,10 +408,11 @@ function updateRoom(room, dt) {
           damage: stats.damage,
           speed: stats.projectileSpeed,
           color: towerTypes[tower.type].color,
-          radius: tower.type === 'ballista' ? 5.5 : 4,
+          radius: tower.type === 'ballista' ? 5.5 : tower.type === 'mortar' ? 7 : 4,
           slow: stats.slow,
           slowDuration: stats.slowDuration,
           splash: stats.splash,
+          chain: stats.chain,
           dead: false
         });
         tower.cooldown = 1 / stats.rate;

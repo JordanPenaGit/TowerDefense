@@ -228,13 +228,15 @@
       <section class="panel">
         <div class="section-title">Build Defenses</div>
         <div class="tower-list">
-          <button class="tower-btn" data-type="archer"><span class="tower-icon" style="background:#e9c46a">🏹</span><span><div class="tower-name">Archer Keep</div><div class="tower-desc">Reliable range and swift arrows</div></span><span class="tower-cost">95</span></button>
-          <button class="tower-btn" data-type="ballista"><span class="tower-icon" style="background:#cf8a54">⚔️</span><span><div class="tower-name">Ballista Post</div><div class="tower-desc">Heavy bolts with brutal damage</div></span><span class="tower-cost">145</span></button>
-          <button class="tower-btn" data-type="frostMage"><span class="tower-icon" style="background:#9eb4ff">✦</span><span><div class="tower-name">Frost Mage</div><div class="tower-desc">Chills raiders and controls pace</div></span><span class="tower-cost">170</span></button>
-          <button class="tower-btn" data-type="cinder"><span class="tower-icon" style="background:#e4795a">🔥</span><span><div class="tower-name">Cinder Forge</div><div class="tower-desc">Burning blasts and splash fire</div></span><span class="tower-cost">220</span></button>
+          <button class="tower-btn" data-type="archer"><span class="tower-icon" style="background:#e9c46a">🏹</span><span><div class="tower-name">Archer Keep</div><div class="tower-desc">Reliable range and swift arrows</div></span><span class="tower-cost">90</span></button>
+          <button class="tower-btn" data-type="ballista"><span class="tower-icon" style="background:#cf8a54">⚔️</span><span><div class="tower-name">Ballista Post</div><div class="tower-desc">Heavy bolts with brutal damage</div></span><span class="tower-cost">155</span></button>
+          <button class="tower-btn" data-type="frostMage"><span class="tower-icon" style="background:#9eb4ff">✦</span><span><div class="tower-name">Frost Mage</div><div class="tower-desc">Chills raiders and controls pace</div></span><span class="tower-cost">165</span></button>
+          <button class="tower-btn" data-type="cinder"><span class="tower-icon" style="background:#e4795a">🔥</span><span><div class="tower-name">Cinder Forge</div><div class="tower-desc">Burning blasts and splash fire</div></span><span class="tower-cost">230</span></button>
+          <button class="tower-btn" data-type="storm"><span class="tower-icon" style="background:#7cf0ff">⚡</span><span><div class="tower-name">Storm Spire</div><div class="tower-desc">Arc lightning across clustered foes</div></span><span class="tower-cost">225</span></button>
+          <button class="tower-btn" data-type="mortar"><span class="tower-icon" style="background:#c7ff7a">☄</span><span><div class="tower-name">Mortar Keep</div><div class="tower-desc">Heavy long-range splash volleys</div></span><span class="tower-cost">265</span></button>
         </div>
         <div id="gameMessage" class="message">Join a room to start placing defenses.</div>
-        <div class="hint-list">Keys: Q/W/E/R choose tower · Space start wave · P pause · F speed · Esc cancel build · tuned for 8-player rooms</div>
+        <div class="hint-list">Keys: Q/W/E/R + A/S choose towers · Space start wave · P pause · F speed · Esc cancel build · dual-lane defense</div>
       </section>
 
       <section class="panel">
@@ -276,32 +278,41 @@
   const CELL = W / COLS;
 
   const towerTypes = {
-    archer: { name: 'Archer Keep', cost: 95, damage: 14, range: 175, rate: 2.1, color: '#e9c46a', barrel: '#8b5a2b', trait: 'Long range' },
-    ballista: { name: 'Ballista Post', cost: 145, damage: 36, range: 150, rate: 0.82, color: '#cf8a54', barrel: '#6d4322', trait: 'Heavy bolts' },
-    frostMage: { name: 'Frost Mage', cost: 170, damage: 16, range: 155, rate: 1.28, color: '#9eb4ff', barrel: '#5d6fb0', trait: 'Slows foes' },
-    cinder: { name: 'Cinder Forge', cost: 220, damage: 26, range: 145, rate: 0.9, color: '#e4795a', barrel: '#7a2f1d', trait: 'Splash fire' }
+    archer: { name: 'Archer Keep', cost: 90, damage: 13, range: 185, rate: 2.35, color: '#e9c46a', barrel: '#8b5a2b', trait: 'Long range' },
+    ballista: { name: 'Ballista Post', cost: 155, damage: 44, range: 160, rate: 0.72, color: '#cf8a54', barrel: '#6d4322', trait: 'Heavy bolts' },
+    frostMage: { name: 'Frost Mage', cost: 165, damage: 14, range: 165, rate: 1.18, color: '#9eb4ff', barrel: '#5d6fb0', trait: 'Slows foes' },
+    cinder: { name: 'Cinder Forge', cost: 230, damage: 24, range: 150, rate: 0.82, color: '#e4795a', barrel: '#7a2f1d', trait: 'Splash fire' },
+    storm: { name: 'Storm Spire', cost: 225, damage: 16, range: 165, rate: 1.22, color: '#7cf0ff', barrel: '#2a99b0', trait: 'Chains lightning' },
+    mortar: { name: 'Mortar Keep', cost: 265, damage: 52, range: 250, rate: 0.42, color: '#c7ff7a', barrel: '#779b3f', trait: 'Long splash' }
   };
 
   const MAPS = {
-    kingsroad: { id: 'kingsroad', name: "King's Road", gridPath: [[-1,1],[4,1],[4,6],[7,6],[7,2],[12,2],[12,8],[16,8],[16,4],[20,4]] },
-    riverbend: { id: 'riverbend', name: 'River Bend', gridPath: [[-1,2],[3,2],[3,8],[6,8],[6,4],[10,4],[10,9],[15,9],[15,1],[20,1]] },
-    highpass: { id: 'highpass', name: 'High Pass', gridPath: [[-1,8],[4,8],[4,3],[8,3],[8,7],[11,7],[11,1],[17,1],[17,6],[20,6]] }
+    kingsroad: { id: 'kingsroad', name: "King's Road", lanes: [ [[-1,1],[4,1],[4,5],[9,5],[9,3],[14,3],[14,6],[17,6],[17,5],[20,5]], [[-1,9],[5,9],[5,7],[10,7],[10,8],[14,8],[14,6],[17,6],[17,5],[20,5]] ] },
+    riverbend: { id: 'riverbend', name: 'River Bend', lanes: [ [[-1,2],[3,2],[3,4],[8,4],[8,6],[12,6],[12,5],[16,5],[16,4],[20,4]], [[-1,10],[4,10],[4,8],[9,8],[9,6],[12,6],[12,5],[16,5],[16,4],[20,4]] ] },
+    highpass: { id: 'highpass', name: 'High Pass', lanes: [ [[-1,1],[5,1],[5,3],[10,3],[10,5],[14,5],[14,4],[18,4],[18,5],[20,5]], [[-1,10],[6,10],[6,8],[11,8],[11,6],[14,6],[14,5],[18,5],[18,5],[20,5]] ] }
   };
 
-  function createMapRuntime(mapId) {
-    const map = MAPS[mapId] || MAPS.kingsroad;
-    const pathPoints = map.gridPath.map(([gx, gy]) => ({ x: gx * CELL + CELL / 2, y: gy * CELL + CELL / 2 }));
+  function buildLaneRuntime(gridPath) {
+    const pathPoints = gridPath.map(([gx, gy]) => ({ x: gx * CELL + CELL / 2, y: gy * CELL + CELL / 2 }));
     const pathCells = new Set();
-    for (let i = 0; i < map.gridPath.length - 1; i++) {
-      const [x1, y1] = map.gridPath[i];
-      const [x2, y2] = map.gridPath[i + 1];
+    for (let i = 0; i < gridPath.length - 1; i++) {
+      const [x1, y1] = gridPath[i];
+      const [x2, y2] = gridPath[i + 1];
       if (x1 === x2) {
         for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) if (x1 >= 0 && x1 < COLS && y >= 0 && y < ROWS) pathCells.add(`${x1},${y}`);
       } else {
         for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) if (x >= 0 && x < COLS && y1 >= 0 && y1 < ROWS) pathCells.add(`${x},${y1}`);
       }
     }
-    return { ...map, pathPoints, pathCells };
+    return { gridPath, pathPoints, pathCells };
+  }
+
+  function createMapRuntime(mapId) {
+    const map = MAPS[mapId] || MAPS.kingsroad;
+    const lanes = map.lanes.map(buildLaneRuntime);
+    const pathCells = new Set();
+    for (const lane of lanes) for (const cell of lane.pathCells) pathCells.add(cell);
+    return { ...map, lanes, pathCells };
   }
 
   const ui = {
@@ -697,32 +708,33 @@
     }
   }
 
-  function tracePath() {
+  function tracePath(lane) {
     ctx.beginPath();
-    ctx.moveTo(currentMap.pathPoints[0].x, currentMap.pathPoints[0].y);
-    for (let i = 1; i < currentMap.pathPoints.length; i++) ctx.lineTo(currentMap.pathPoints[i].x, currentMap.pathPoints[i].y);
+    ctx.moveTo(lane.pathPoints[0].x, lane.pathPoints[0].y);
+    for (let i = 1; i < lane.pathPoints.length; i++) ctx.lineTo(lane.pathPoints[i].x, lane.pathPoints[i].y);
   }
 
   function drawPath() {
     ctx.lineCap = 'butt';
     ctx.lineJoin = 'miter';
-    ctx.strokeStyle = '#4f341d'; ctx.lineWidth = CELL * .92; tracePath(); ctx.stroke();
-    ctx.strokeStyle = '#b5844c'; ctx.lineWidth = CELL * .76; tracePath(); ctx.stroke();
-    ctx.strokeStyle = '#d9b56f'; ctx.lineWidth = CELL * .56; tracePath(); ctx.stroke();
-
-    for (let i = 0; i < currentMap.pathPoints.length - 1; i++) {
-      const a = currentMap.pathPoints[i];
-      const b = currentMap.pathPoints[i + 1];
-      const steps = 9;
-      for (let s = 0; s <= steps; s++) {
-        const t = s / steps;
-        const x = a.x + (b.x - a.x) * t;
-        const y = a.y + (b.y - a.y) * t;
-        drawPixelRect(x - 4, y - 4, 8, 8, s % 2 ? '#8f663d' : '#c89b5e');
+    for (const lane of currentMap.lanes) {
+      ctx.strokeStyle = '#4f341d'; ctx.lineWidth = CELL * .92; tracePath(lane); ctx.stroke();
+      ctx.strokeStyle = '#b5844c'; ctx.lineWidth = CELL * .76; tracePath(lane); ctx.stroke();
+      ctx.strokeStyle = '#d9b56f'; ctx.lineWidth = CELL * .56; tracePath(lane); ctx.stroke();
+      for (let i = 0; i < lane.pathPoints.length - 1; i++) {
+        const a = lane.pathPoints[i];
+        const b = lane.pathPoints[i + 1];
+        const steps = 9;
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const x = a.x + (b.x - a.x) * t;
+          const y = a.y + (b.y - a.y) * t;
+          drawPixelRect(x - 4, y - 4, 8, 8, s % 2 ? '#8f663d' : '#c89b5e');
+        }
       }
     }
 
-    const gate = currentMap.pathPoints[currentMap.pathPoints.length - 1];
+    const gate = currentMap.lanes[0].pathPoints[currentMap.lanes[0].pathPoints.length - 1];
     drawPixelRect(W - 60, gate.y - 84, 52, 168, '#615067', '#12091f');
     drawPixelRect(W - 54, gate.y - 76, 12, 152, '#8c7d91');
     drawPixelRect(W - 34, gate.y - 76, 16, 152, '#8c7d91');
@@ -807,6 +819,18 @@
         drawPixelRect(tipX - 8, tipY - 8, 16, 16, '#ff8a4e', '#12091f');
         drawPixelRect(tipX - 4, tipY - 18, 8, 10, '#ffd36a');
         drawPixelRect(tipX - 2, tipY - 26, 4, 8, '#fff1b0');
+      } else if (tower.type === 'storm') {
+        drawPixelRect(x - 16, y - 16, 32, 30, '#245b80', '#12091f');
+        drawPixelRect(x - 6, y - 30, 12, 14, '#dffcff', '#12091f');
+        drawPixelRect(x - 20, y - 24, 40, 6, '#7cf0ff', '#12091f');
+        drawPixelRect((x + tipX) / 2 - 2, (y + tipY) / 2 - 10, 4, 20, '#7cf0ff');
+        drawPixelRect(tipX - 8, tipY - 8, 16, 16, '#b4ffff', '#12091f');
+      } else if (tower.type === 'mortar') {
+        drawPixelRect(x - 20, y - 14, 40, 28, '#6e7f39', '#12091f');
+        drawPixelRect(x - 10, y - 26, 20, 12, '#b8d56a', '#12091f');
+        drawPixelRect(x - 24, y - 2, 48, 10, '#445820', '#12091f');
+        drawPixelRect((x + tipX) / 2 - 12, (y + tipY) / 2 - 5, 24, 10, '#445820', '#12091f');
+        drawPixelRect(tipX - 10, tipY - 10, 20, 20, '#c7ff7a', '#12091f');
       }
 
       for (let i = 0; i < tower.level; i++) drawPixelRect(x - 14 + i * 10, y + 26, 8, 8, '#fff0a3', '#12091f');
@@ -835,6 +859,12 @@
         drawPixelRect(x + 4, y - 4, 4, 4, '#fff4d8');
         drawPixelRect(x - size / 2 - 6, y - 2, 8, 4, '#8f663d');
         drawPixelRect(x + size / 2 - 2, y - 2, 8, 4, '#8f663d');
+      } else if (enemy.kind === 'rogue') {
+        drawPixelRect(x - size / 2, y - size / 2 + 2, size, size - 2, '#ff8db3', '#12091f');
+        drawPixelRect(x - size / 2 + 4, y - size / 2 - 6, size - 8, 8, '#ffd0e0', '#12091f');
+        drawPixelRect(x - size / 3, y - 4, 4, 4, '#fff4d8');
+        drawPixelRect(x + 4, y - 4, 4, 4, '#fff4d8');
+        drawPixelRect(x - 6, y + 8, 12, 3, '#5e2644');
       } else if (enemy.kind === 'brute') {
         drawPixelRect(x - size / 2, y - size / 2, size, size + 4, '#7f8e97', '#12091f');
         drawPixelRect(x - size / 2 + 2, y - size / 2 + 4, size - 4, 10, '#aeb7bc');
@@ -842,6 +872,13 @@
         drawPixelRect(x - size / 3, y - 4, 6, 6, '#fff4d8');
         drawPixelRect(x + 2, y - 4, 6, 6, '#fff4d8');
         drawPixelRect(x - size / 2 - 8, y - 6, 8, size - 2, '#6f7788', '#12091f');
+      } else if (enemy.kind === 'shaman') {
+        drawPixelRect(x - size / 2, y - size / 2 + 2, size, size, '#6ee7ff', '#12091f');
+        drawPixelRect(x - size / 2 + 2, y - size / 2 - 8, size - 4, 8, '#d9ffff', '#12091f');
+        drawPixelRect(x - size / 4, y - 4, 6, 6, '#fff4d8');
+        drawPixelRect(x + 2, y - 4, 6, 6, '#fff4d8');
+        drawPixelRect(x - 10, y + 8, 20, 4, '#2b7a7a');
+        drawPixelRect(x - 3, y - 18, 6, 10, '#c7fff7');
       } else if (enemy.kind === 'warlock') {
         drawPixelRect(x - size / 2, y - size / 2 + 4, size, size, '#8b69c8', '#12091f');
         drawPixelRect(x - size / 2 + 2, y - size / 2 - 8, size - 4, 10, '#c8a2ff', '#12091f');
@@ -850,6 +887,12 @@
         drawPixelRect(x - 8, y + 8, 16, 4, '#321f5b');
         drawPixelRect(x - size / 2 - 4, y - 14, 8, 8, '#dff7ff');
         drawPixelRect(x + size / 2 - 4, y - 14, 8, 8, '#dff7ff');
+      } else if (enemy.kind === 'ram') {
+        drawPixelRect(x - size / 2 - 2, y - size / 2, size + 4, size + 8, '#c2ff72', '#12091f');
+        drawPixelRect(x - size / 2 + 4, y - 2, size - 8, 8, '#5c6b23');
+        drawPixelRect(x + size / 2 - 6, y - 6, 18, 12, '#fff0a3', '#12091f');
+        drawPixelRect(x - size / 3, y - 4, 5, 5, '#fff4d8');
+        drawPixelRect(x + 2, y - 4, 5, 5, '#fff4d8');
       } else if (enemy.kind === 'warlord') {
         drawPixelRect(x - size / 2 - 4, y - size / 2 - 4, size + 8, size + 12, '#b2473a', '#12091f');
         drawPixelRect(x - size / 2 + 2, y - size / 2 - 12, size + 0, 10, '#f0bf68', '#12091f');
@@ -916,7 +959,7 @@
 
   window.addEventListener('keydown', event => {
     if (['q', 'w', 'e', 'r'].includes(event.key.toLowerCase())) {
-      const map = { q: 'archer', w: 'ballista', e: 'frostMage', r: 'cinder' };
+      const map = { q: 'archer', w: 'ballista', e: 'frostMage', r: 'cinder', a: 'storm', s: 'mortar' };
       selectBuild(map[event.key.toLowerCase()]);
       draw();
     } else if (event.code === 'Space') { event.preventDefault(); send({ type: 'start_wave' }); }
