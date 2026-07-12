@@ -12,36 +12,58 @@ const BADGES = ['🦁', '🛡️', '🌲', '🐉'];
 const TITLES = ['House Amber', 'House Azure', 'House Pine', 'House Violet'];
 
 const towerTypes = {
-  archer: { name: 'Archer Keep', cost: 90, damage: 14, range: 175, rate: 2.1, projectileSpeed: 640, color: '#e9c46a', trait: 'Long range' },
-  ballista: { name: 'Ballista Post', cost: 135, damage: 36, range: 150, rate: 0.82, projectileSpeed: 500, color: '#cf8a54', trait: 'Heavy bolts' },
-  frostMage: { name: 'Frost Mage', cost: 160, damage: 16, range: 155, rate: 1.28, projectileSpeed: 520, slow: 0.55, slowDuration: 1.55, color: '#9eb4ff', trait: 'Slows foes' },
-  cinder: { name: 'Cinder Forge', cost: 205, damage: 26, range: 145, rate: 0.9, projectileSpeed: 430, splash: 50, color: '#e4795a', trait: 'Splash fire' }
+  archer: { name: 'Archer Keep', cost: 80, damage: 14, range: 175, rate: 2.1, projectileSpeed: 640, color: '#e9c46a', trait: 'Long range' },
+  ballista: { name: 'Ballista Post', cost: 125, damage: 36, range: 150, rate: 0.82, projectileSpeed: 500, color: '#cf8a54', trait: 'Heavy bolts' },
+  frostMage: { name: 'Frost Mage', cost: 150, damage: 16, range: 155, rate: 1.28, projectileSpeed: 520, slow: 0.55, slowDuration: 1.55, color: '#9eb4ff', trait: 'Slows foes' },
+  cinder: { name: 'Cinder Forge', cost: 190, damage: 26, range: 145, rate: 0.9, projectileSpeed: 430, splash: 50, color: '#e4795a', trait: 'Splash fire' }
 };
 
-const COLS = 12;
-const ROWS = 8;
-const W = 960;
+const COLS = 16;
+const ROWS = 10;
+const W = 1280;
 const CELL = W / COLS;
-const gridPath = [[-1,1],[2,1],[2,4],[4,4],[4,2],[7,2],[7,6],[10,6],[10,3],[12,3]];
-const pathPoints = gridPath.map(([gx, gy]) => ({ x: gx * CELL + CELL / 2, y: gy * CELL + CELL / 2 }));
-const pathCells = new Set();
-for (let i = 0; i < gridPath.length - 1; i++) {
-  const [x1, y1] = gridPath[i];
-  const [x2, y2] = gridPath[i + 1];
-  if (x1 === x2) {
-    const start = Math.min(y1, y2);
-    const end = Math.max(y1, y2);
-    for (let y = start; y <= end; y++) if (x1 >= 0 && x1 < COLS && y >= 0 && y < ROWS) pathCells.add(`${x1},${y}`);
-  } else {
-    const start = Math.min(x1, x2);
-    const end = Math.max(x1, x2);
-    for (let x = start; x <= end; x++) if (x >= 0 && x < COLS && y1 >= 0 && y1 < ROWS) pathCells.add(`${x},${y1}`);
-  }
+const MAPS = [
+  { id: 'kingsroad', name: "King's Road", gridPath: [[-1,1],[3,1],[3,5],[6,5],[6,2],[10,2],[10,7],[13,7],[13,4],[16,4]] },
+  { id: 'riverbend', name: 'River Bend', gridPath: [[-1,2],[2,2],[2,7],[5,7],[5,3],[8,3],[8,8],[12,8],[12,1],[16,1]] },
+  { id: 'highpass', name: 'High Pass', gridPath: [[-1,7],[3,7],[3,3],[7,3],[7,6],[9,6],[9,1],[14,1],[14,5],[16,5]] }
+];
+
+function mapById(mapId) {
+  return MAPS.find(map => map.id === mapId) || MAPS[0];
 }
 
-function createBaseState() {
+function buildMapRuntime(mapId) {
+  const map = mapById(mapId);
+  const pathPoints = map.gridPath.map(([gx, gy]) => ({ x: gx * CELL + CELL / 2, y: gy * CELL + CELL / 2 }));
+  const pathCells = new Set();
+  for (let i = 0; i < map.gridPath.length - 1; i++) {
+    const [x1, y1] = map.gridPath[i];
+    const [x2, y2] = map.gridPath[i + 1];
+    if (x1 === x2) {
+      const start = Math.min(y1, y2);
+      const end = Math.max(y1, y2);
+      for (let y = start; y <= end; y++) if (x1 >= 0 && x1 < COLS && y >= 0 && y < ROWS) pathCells.add(`${x1},${y}`);
+    } else {
+      const start = Math.min(x1, x2);
+      const end = Math.max(x1, x2);
+      for (let x = start; x <= end; x++) if (x >= 0 && x < COLS && y1 >= 0 && y1 < ROWS) pathCells.add(`${x},${y1}`);
+    }
+  }
+  return { map, pathPoints, pathCells };
+}
+
+function randomMapId(excludeId) {
+  const pool = MAPS.filter(map => map.id !== excludeId);
+  const source = pool.length ? pool : MAPS;
+  return source[Math.floor(Math.random() * source.length)].id;
+}
+
+function createBaseState(mapId = MAPS[0].id) {
+  const map = mapById(mapId);
   return {
     kingdom: { lives: 20, wave: 0, score: 0, paused: false, speed: 1, waveActive: false, gameOver: false },
+    mapId: map.id,
+    mapName: map.name,
     players: [],
     towers: [],
     enemies: [],
@@ -64,7 +86,8 @@ const rooms = new Map();
 
 function getRoom(roomCode) {
   if (!rooms.has(roomCode)) {
-    rooms.set(roomCode, { code: roomCode, state: createBaseState(), sockets: new Set(), lastBroadcast: 0 });
+    const mapId = randomMapId();
+    rooms.set(roomCode, { code: roomCode, state: createBaseState(mapId), mapRuntime: buildMapRuntime(mapId), sockets: new Set(), lastBroadcast: 0 });
   }
   return rooms.get(roomCode);
 }
@@ -77,7 +100,7 @@ function makePlayer(name, index) {
     title: TITLES[index],
     badge: BADGES[index],
     color: COLORS[index],
-    gold: 180 + index * 20,
+    gold: 240 + index * 25,
     kills: 0,
     score: 0,
     built: 0,
@@ -115,10 +138,12 @@ function activePlayers(room) {
 function resetMatch(room) {
   const prevPlayers = room.state.players;
   const bestScore = Math.max(room.state.bestScore || 0, room.state.kingdom.score || 0);
-  room.state = createBaseState();
+  const nextMapId = randomMapId(room.state.mapId);
+  room.state = createBaseState(nextMapId);
+  room.mapRuntime = buildMapRuntime(nextMapId);
   room.state.bestScore = bestScore;
   room.state.players = prevPlayers.map((player, index) => ({ ...makePlayer(player.name, index), connected: player.connected }));
-  setMessage(room, 'A new defense begins. Place towers before the next march.');
+  setMessage(room, `A new defense begins on ${room.state.mapName}. Place towers before the next march.`);
 }
 
 function getTowerStats(tower) {
@@ -144,13 +169,13 @@ function getSellValue(tower) {
 }
 
 function makeWave(wave, playerCount) {
-  const count = 8 + wave * 2 + Math.max(0, playerCount - 1) * 2;
+  const count = 10 + wave * 3 + Math.max(0, playerCount - 1) * 3;
   const queue = [];
   for (let i = 0; i < count; i++) {
     let kind = 'raider';
-    if (wave >= 2 && i % 5 === 4) kind = 'scout';
-    if (wave >= 4 && i % 7 === 6) kind = 'brute';
-    if (wave >= 6 && i % 9 === 8) kind = 'warlock';
+    if (wave >= 2 && i % 4 === 3) kind = 'scout';
+    if (wave >= 4 && i % 6 === 5) kind = 'brute';
+    if (wave >= 5 && i % 8 === 7) kind = 'warlock';
     if (wave % 5 === 0 && i === count - 1) kind = 'warlord';
     queue.push(kind);
   }
@@ -162,16 +187,16 @@ function createEnemy(room, kind) {
   const playerCount = Math.max(1, activePlayers(room).length);
   const scale = Math.pow(1.17, wave - 1);
   const specs = {
-    raider: { hp: 74, speed: 58, radius: 15, reward: 12, color: '#c76858' },
-    scout: { hp: 54, speed: 98, radius: 12, reward: 14, color: '#d9a55d' },
-    brute: { hp: 188, speed: 43, radius: 18, reward: 24, color: '#7f8e97', armor: 0.18 },
-    warlock: { hp: 132, speed: 54, radius: 16, reward: 28, color: '#8b69c8', armor: 0.08 },
-    warlord: { hp: 720, speed: 35, radius: 24, reward: 100, color: '#b2473a', armor: 0.14 }
+    raider: { hp: 78, speed: 64, radius: 15, reward: 13, color: '#c76858' },
+    scout: { hp: 58, speed: 108, radius: 12, reward: 15, color: '#d9a55d' },
+    brute: { hp: 210, speed: 48, radius: 18, reward: 28, color: '#7f8e97', armor: 0.18 },
+    warlock: { hp: 148, speed: 58, radius: 16, reward: 32, color: '#8b69c8', armor: 0.08 },
+    warlord: { hp: 820, speed: 40, radius: 24, reward: 120, color: '#b2473a', armor: 0.14 }
   }[kind];
   const hp = Math.round(specs.hp * scale * (1 + (playerCount - 1) * 0.15));
   room.state.enemies.push({
     id: room.state.nextEnemyId++, kind,
-    x: pathPoints[0].x, y: pathPoints[0].y, segment: 1,
+    x: room.mapRuntime.pathPoints[0].x, y: room.mapRuntime.pathPoints[0].y, segment: 1,
     hp, maxHp: hp,
     baseSpeed: specs.speed * (1 + Math.min(wave, 20) * 0.012),
     radius: specs.radius, reward: specs.reward + Math.floor(wave * 0.8),
@@ -255,7 +280,7 @@ function chooseTarget(room, tower, range) {
 }
 
 function canBuild(room, col, row) {
-  return col >= 0 && col < COLS && row >= 0 && row < ROWS && !pathCells.has(`${col},${row}`) && !room.state.towers.find(t => t.col === col && t.row === row);
+  return col >= 0 && col < COLS && row >= 0 && row < ROWS && !room.mapRuntime.pathCells.has(`${col},${row}`) && !room.state.towers.find(t => t.col === col && t.row === row);
 }
 
 function startWave(room) {
@@ -264,7 +289,7 @@ function startWave(room) {
   room.state.kingdom.waveActive = true;
   room.state.waveQueue = makeWave(room.state.kingdom.wave, Math.max(1, activePlayers(room).length));
   room.state.spawnTimer = 0.15;
-  setMessage(room, `Wave ${room.state.kingdom.wave} begins. Hold the royal road.`);
+  setMessage(room, `Wave ${room.state.kingdom.wave} begins on ${room.state.mapName}. Hold the line.`);
 }
 
 function endGame(room) {
@@ -296,7 +321,7 @@ function updateRoom(room, dt) {
       if (burnTower) damageEnemy(room, enemy, enemy.burnDamage * dt * 4, burnTower);
       if (enemy.dead) continue;
     }
-    const target = pathPoints[enemy.segment];
+    const target = room.mapRuntime.pathPoints[enemy.segment];
     const dx = target.x - enemy.x;
     const dy = target.y - enemy.y;
     const distance = Math.hypot(dx, dy);
@@ -306,7 +331,7 @@ function updateRoom(room, dt) {
       enemy.x = target.x;
       enemy.y = target.y;
       enemy.segment += 1;
-      if (enemy.segment >= pathPoints.length) {
+      if (enemy.segment >= room.mapRuntime.pathPoints.length) {
         enemy.dead = true;
         state.kingdom.lives -= 1;
         if (state.kingdom.lives <= 0) endGame(room);
@@ -501,7 +526,7 @@ wss.on('connection', ws => {
       ws.roomCode = roomCode;
       const player = assignPlayer(room, ws, msg.name);
       if (!player) return send(ws, { type: 'error', message: 'Room is full.' });
-      setMessage(room, `${player.name} founded room ${roomCode}. Share the code with allies.`);
+      setMessage(room, `${player.name} founded room ${roomCode} on ${room.state.mapName}. Share the code with allies.`);
       broadcast(room);
       return;
     }

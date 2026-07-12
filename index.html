@@ -6,114 +6,154 @@
 <title>King's March — Online Co-op Tower Defense</title>
 <style>
   :root {
-    --bg: #16110b;
-    --parchment: #ead9b7;
-    --panel: rgba(31, 21, 13, 0.9);
-    --panel-2: rgba(58, 40, 23, 0.94);
-    --border: rgba(255, 231, 189, 0.18);
-    --gold: #d9b15b;
-    --danger: #d46a5e;
-    --good: #84c08d;
+    --bg: #24154a;
+    --bg-2: #140b29;
+    --paper: #f8e8b8;
+    --text: #fff6d6;
+    --muted: #c7b68a;
+    --panel: #3b2b6d;
+    --panel-2: #25164d;
+    --panel-3: #6d4cb3;
+    --border: #12091f;
+    --gold: #f2c14e;
+    --danger: #ff7a7a;
+    --good: #79d28a;
+    --cyan: #6ee7ff;
+    --shadow: rgba(0,0,0,.38);
   }
   * { box-sizing: border-box; }
   html, body {
     margin: 0;
     min-height: 100%;
-    color: var(--parchment);
-    font-family: Georgia, "Times New Roman", serif;
+    color: var(--text);
+    font-family: "Trebuchet MS", Verdana, sans-serif;
+    image-rendering: pixelated;
     background:
-      radial-gradient(circle at top, rgba(120, 80, 30, 0.28), transparent 30rem),
-      linear-gradient(180deg, #2a1d12 0%, #140e09 100%);
+      linear-gradient(180deg, #5d4bb3 0 12%, #34216d 12% 26%, #24154a 26% 100%);
   }
-  body { display: flex; justify-content: center; padding: 16px; }
+  body {
+    display: flex;
+    justify-content: center;
+    padding: 16px;
+    background-image:
+      linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px),
+      linear-gradient(180deg, #5d4bb3 0 12%, #34216d 12% 26%, #24154a 26% 100%);
+    background-size: 12px 12px, 12px 12px, auto;
+  }
   .shell { width: min(1380px, 100%); }
   .banner {
     display: flex; justify-content: space-between; gap: 16px; align-items: end; margin-bottom: 14px;
+    padding: 12px 14px;
+    border: 4px solid var(--border);
+    background: linear-gradient(180deg, #7c64d7 0%, #49308f 54%, #2a1a58 54%, #2a1a58 100%);
+    box-shadow: 0 6px 0 #12091f;
   }
-  h1 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.7rem); letter-spacing: .04em; text-transform: uppercase; }
-  .subtitle { margin-top: 4px; color: #d8c5a0; font-size: .95rem; }
-  .crest { text-align: right; color: #f5d488; font-weight: 700; white-space: nowrap; }
+  h1 {
+    margin: 0;
+    font-size: clamp(1.5rem, 3vw, 2.6rem);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    text-shadow: 3px 3px 0 #12091f;
+  }
+  .subtitle { margin-top: 4px; color: var(--paper); font-size: .9rem; }
+  .crest { text-align: right; color: #fff0a3; font-weight: 800; white-space: nowrap; text-shadow: 2px 2px 0 #12091f; }
   .topbar {
     display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; margin-bottom: 12px;
   }
   .panel {
-    background: linear-gradient(180deg, rgba(51, 34, 20, 0.96), rgba(26, 17, 10, 0.98));
-    border: 1px solid var(--border); border-radius: 16px; padding: 13px;
-    box-shadow: 0 16px 44px rgba(0,0,0,.24);
+    background: linear-gradient(180deg, var(--panel-3) 0 14%, var(--panel) 14% 100%);
+    border: 4px solid var(--border);
+    border-radius: 0;
+    padding: 13px;
+    box-shadow: 0 6px 0 #12091f;
   }
   .section-title {
-    margin: 2px 0 10px; font-size: .75rem; text-transform: uppercase;
-    letter-spacing: .09em; color: #d6be92; font-weight: 700;
+    margin: 0 0 10px;
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    color: #ffe59f;
+    font-weight: 900;
+    text-shadow: 2px 2px 0 #12091f;
   }
   .lobby-grid, .controls, .tower-list, .player-grid { display: grid; gap: 8px; }
   .lobby-grid { grid-template-columns: 1fr auto auto; align-items: center; }
   input {
-    width: 100%; border: 1px solid var(--border); background: rgba(88,60,33,.92);
-    color: var(--parchment); border-radius: 12px; padding: 10px 12px; font: inherit;
+    width: 100%; border: 3px solid var(--border); background: #1f123f;
+    color: var(--text); border-radius: 0; padding: 10px 12px; font: inherit;
+    box-shadow: inset 0 3px 0 rgba(0,0,0,.35);
   }
   button {
-    appearance: none; border: 1px solid var(--border); background: rgba(88,60,33,.92); color: var(--parchment);
-    border-radius: 12px; padding: 10px 12px; font: inherit; cursor: pointer;
-    transition: transform .12s ease, border-color .12s ease, background .12s ease, opacity .12s ease;
+    appearance: none; border: 3px solid var(--border); background: #4f3794; color: var(--text);
+    border-radius: 0; padding: 10px 12px; font: inherit; cursor: pointer; font-weight: 800;
+    transition: transform .08s ease, filter .12s ease, opacity .12s ease;
+    box-shadow: 0 4px 0 #12091f;
+    text-shadow: 1px 1px 0 #12091f;
   }
-  button:hover:not(:disabled) { transform: translateY(-1px); border-color: rgba(245,212,136,.55); }
+  button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.07); }
+  button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #12091f; }
   button:disabled { opacity: .45; cursor: not-allowed; }
-  .primary { background: linear-gradient(135deg, #9b6b2f, #c79340); color: #1f140d; font-weight: 800; }
-  .danger { color: #ffcabf; }
+  .primary { background: linear-gradient(180deg, #ffd96a 0 50%, #d48d2b 50% 100%); color: #2d1800; text-shadow: none; }
+  .danger { color: #ffd0d0; }
   .controls { grid-template-columns: 1fr 1fr; }
   .stats {
     display: grid; grid-template-columns: repeat(6, minmax(100px, 1fr)); gap: 10px; margin-bottom: 12px;
   }
   .stat {
-    background: linear-gradient(180deg, rgba(68,45,25,.92), rgba(35,22,12,.96));
-    border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px;
+    background: linear-gradient(180deg, #7860d7 0 32%, #2a1a58 32% 100%);
+    border: 4px solid var(--border); border-radius: 0; padding: 10px 12px; box-shadow: 0 5px 0 #12091f;
   }
-  .label { color: #d5c099; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; }
-  .value { margin-top: 2px; font-size: 1.35rem; font-weight: 800; color: #fff4d8; }
+  .label { color: #e0d5a0; font-size: .68rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 900; }
+  .value { margin-top: 2px; font-size: 1.3rem; font-weight: 900; color: #fff9d4; text-shadow: 2px 2px 0 #12091f; }
   .main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; }
   .board-wrap {
-    position: relative; overflow: hidden; border-radius: 18px; border: 1px solid var(--border);
-    background: #0e0a07; box-shadow: 0 24px 60px rgba(0,0,0,.32); aspect-ratio: 3 / 2;
+    position: relative; overflow: hidden; border-radius: 0; border: 4px solid var(--border);
+    background: #0e0a07; box-shadow: 0 8px 0 #12091f; aspect-ratio: 16 / 10;
   }
-  canvas { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+  canvas {
+    width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
   .overlay {
-    position: absolute; inset: 0; display: none; place-items: center; background: rgba(10,6,3,.76); backdrop-filter: blur(4px); padding: 20px;
+    position: absolute; inset: 0; display: none; place-items: center; background: rgba(18,9,33,.78); padding: 20px;
   }
   .overlay.show { display: grid; }
   .overlay-card {
-    width: min(430px, 94%); background: linear-gradient(180deg, rgba(67,46,28,.97), rgba(30,18,11,.98));
-    border: 1px solid var(--border); border-radius: 18px; padding: 30px; text-align: center;
+    width: min(430px, 94%); background: linear-gradient(180deg, #7860d7 0 18%, #2a1a58 18% 100%);
+    border: 4px solid var(--border); border-radius: 0; padding: 26px; text-align: center; box-shadow: 0 8px 0 #12091f;
   }
-  .overlay-card h2 { margin: 0 0 8px; font-size: 2rem; }
-  .overlay-card p { margin: 0 0 18px; color: #dbc7a8; line-height: 1.5; }
+  .overlay-card h2 { margin: 0 0 8px; font-size: 2rem; text-shadow: 3px 3px 0 #12091f; }
+  .overlay-card p { margin: 0 0 18px; color: var(--paper); line-height: 1.5; }
   .side { display: grid; gap: 12px; align-content: start; }
   .player-card {
-    border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 10px; background: rgba(255,255,255,0.03);
+    border: 3px solid var(--border); border-radius: 0; padding: 10px; background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.04)); box-shadow: inset 0 2px 0 rgba(255,255,255,.08);
   }
-  .player-card.me { box-shadow: 0 0 0 2px rgba(255,255,255,.08); }
+  .player-card.me { box-shadow: inset 0 2px 0 rgba(255,255,255,.08), 0 0 0 2px #ffe59f; }
   .player-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
-  .player-name { font-weight: 800; font-size: .95rem; }
-  .player-sub { margin-top: 3px; color: #d8c5a1; font-size: .78rem; }
-  .player-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 9px; font-size: .76rem; color: #dbc9a9; }
-  .player-stats b { display: block; color: #fff2d5; font-size: .93rem; }
+  .player-name { font-weight: 900; font-size: .95rem; text-shadow: 1px 1px 0 #12091f; }
+  .player-sub { margin-top: 3px; color: var(--paper); font-size: .76rem; }
+  .player-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 9px; font-size: .72rem; color: #dbc9a9; }
+  .player-stats b { display: block; color: #fff2d5; font-size: .9rem; }
   .tower-btn { display: grid; grid-template-columns: 42px 1fr auto; gap: 9px; align-items: center; text-align: left; }
-  .tower-btn.selected { border-color: #f5d488; background: rgba(112,74,38,.98); }
+  .tower-btn.selected { border-color: #ffe59f; background: #6f4fb9; }
   .tower-icon {
-    width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px;
-    color: #1d140b; font-weight: 900; font-size: 1.15rem;
+    width: 38px; height: 38px; display: grid; place-items: center; border-radius: 0;
+    color: #1d140b; font-weight: 900; font-size: 1.15rem; border: 3px solid #12091f;
   }
-  .tower-name { font-weight: 800; }
-  .tower-desc { font-size: .72rem; color: #d9c7a7; margin-top: 2px; }
-  .tower-cost { color: #f5d488; font-size: .85rem; font-weight: 800; }
-  .message { min-height: 42px; color: #d8c5a0; font-size: .8rem; line-height: 1.45; margin-top: 8px; }
-  .selection-card { min-height: 150px; padding: 11px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); }
-  .selection-name { font-weight: 800; margin-bottom: 4px; }
-  .selection-owner { font-size: .76rem; color: #d7c19a; margin-bottom: 8px; }
-  .selection-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; font-size: .78rem; color: #dbc8a7; margin-bottom: 10px; }
+  .tower-name { font-weight: 900; text-shadow: 1px 1px 0 #12091f; }
+  .tower-desc { font-size: .68rem; color: #efe0b2; margin-top: 2px; }
+  .tower-cost { color: #fff0a3; font-size: .85rem; font-weight: 900; }
+  .message { min-height: 42px; color: var(--paper); font-size: .78rem; line-height: 1.45; margin-top: 8px; }
+  .selection-card { min-height: 150px; padding: 11px; border-radius: 0; background: rgba(0,0,0,.14); border: 3px solid rgba(18,9,31,.9); }
+  .selection-name { font-weight: 900; margin-bottom: 4px; text-shadow: 1px 1px 0 #12091f; }
+  .selection-owner { font-size: .74rem; color: var(--paper); margin-bottom: 8px; }
+  .selection-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; font-size: .76rem; color: #dbc8a7; margin-bottom: 10px; }
   .selection-stats b { color: #fff2d3; }
   .small-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .hint-list { color: #c8b18a; font-size: .72rem; line-height: 1.55; margin-top: 9px; }
-  .room-pill { font-weight: 800; color: #fff2d5; }
+  .hint-list { color: #d5c78f; font-size: .7rem; line-height: 1.55; margin-top: 9px; }
+  .room-pill { font-weight: 900; color: #fff2d5; text-shadow: 1px 1px 0 #12091f; }
   @media (max-width: 980px) { .topbar, .main { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(3, 1fr); } }
   @media (max-width: 620px) { body { padding: 8px; } .stats { grid-template-columns: repeat(2, 1fr); } .controls, .lobby-grid { grid-template-columns: 1fr; } }
 </style>
@@ -167,7 +207,7 @@
 
   <div class="main">
     <div class="board-wrap">
-      <canvas id="game" width="960" height="640"></canvas>
+      <canvas id="game" width="1280" height="800"></canvas>
       <div id="overlay" class="overlay">
         <div class="overlay-card">
           <h2 id="overlayTitle">The Gate Has Fallen</h2>
@@ -229,28 +269,37 @@
   const ctx = canvas.getContext('2d');
   const W = canvas.width;
   const H = canvas.height;
-  const COLS = 12;
-  const ROWS = 8;
+  const COLS = 16;
+  const ROWS = 10;
   const CELL = W / COLS;
 
   const towerTypes = {
-    archer: { name: 'Archer Keep', cost: 90, damage: 14, range: 175, rate: 2.1, color: '#e9c46a', barrel: '#8b5a2b', trait: 'Long range' },
-    ballista: { name: 'Ballista Post', cost: 135, damage: 36, range: 150, rate: 0.82, color: '#cf8a54', barrel: '#6d4322', trait: 'Heavy bolts' },
-    frostMage: { name: 'Frost Mage', cost: 160, damage: 16, range: 155, rate: 1.28, color: '#9eb4ff', barrel: '#5d6fb0', trait: 'Slows foes' },
-    cinder: { name: 'Cinder Forge', cost: 205, damage: 26, range: 145, rate: 0.9, color: '#e4795a', barrel: '#7a2f1d', trait: 'Splash fire' }
+    archer: { name: 'Archer Keep', cost: 80, damage: 14, range: 175, rate: 2.1, color: '#e9c46a', barrel: '#8b5a2b', trait: 'Long range' },
+    ballista: { name: 'Ballista Post', cost: 125, damage: 36, range: 150, rate: 0.82, color: '#cf8a54', barrel: '#6d4322', trait: 'Heavy bolts' },
+    frostMage: { name: 'Frost Mage', cost: 150, damage: 16, range: 155, rate: 1.28, color: '#9eb4ff', barrel: '#5d6fb0', trait: 'Slows foes' },
+    cinder: { name: 'Cinder Forge', cost: 190, damage: 26, range: 145, rate: 0.9, color: '#e4795a', barrel: '#7a2f1d', trait: 'Splash fire' }
   };
 
-  const gridPath = [[-1,1],[2,1],[2,4],[4,4],[4,2],[7,2],[7,6],[10,6],[10,3],[12,3]];
-  const pathPoints = gridPath.map(([gx, gy]) => ({ x: gx * CELL + CELL / 2, y: gy * CELL + CELL / 2 }));
-  const pathCells = new Set();
-  for (let i = 0; i < gridPath.length - 1; i++) {
-    const [x1, y1] = gridPath[i];
-    const [x2, y2] = gridPath[i + 1];
-    if (x1 === x2) {
-      for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) if (x1 >= 0 && x1 < COLS && y >= 0 && y < ROWS) pathCells.add(`${x1},${y}`);
-    } else {
-      for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) if (x >= 0 && x < COLS && y1 >= 0 && y1 < ROWS) pathCells.add(`${x},${y1}`);
+  const MAPS = {
+    kingsroad: { id: 'kingsroad', name: "King's Road", gridPath: [[-1,1],[3,1],[3,5],[6,5],[6,2],[10,2],[10,7],[13,7],[13,4],[16,4]] },
+    riverbend: { id: 'riverbend', name: 'River Bend', gridPath: [[-1,2],[2,2],[2,7],[5,7],[5,3],[8,3],[8,8],[12,8],[12,1],[16,1]] },
+    highpass: { id: 'highpass', name: 'High Pass', gridPath: [[-1,7],[3,7],[3,3],[7,3],[7,6],[9,6],[9,1],[14,1],[14,5],[16,5]] }
+  };
+
+  function createMapRuntime(mapId) {
+    const map = MAPS[mapId] || MAPS.kingsroad;
+    const pathPoints = map.gridPath.map(([gx, gy]) => ({ x: gx * CELL + CELL / 2, y: gy * CELL + CELL / 2 }));
+    const pathCells = new Set();
+    for (let i = 0; i < map.gridPath.length - 1; i++) {
+      const [x1, y1] = map.gridPath[i];
+      const [x2, y2] = map.gridPath[i + 1];
+      if (x1 === x2) {
+        for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) if (x1 >= 0 && x1 < COLS && y >= 0 && y < ROWS) pathCells.add(`${x1},${y}`);
+      } else {
+        for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) if (x >= 0 && x < COLS && y1 >= 0 && y1 < ROWS) pathCells.add(`${x},${y1}`);
+      }
     }
+    return { ...map, pathPoints, pathCells };
   }
 
   const ui = {
@@ -304,6 +353,7 @@
   let selectedBuild = null;
   let selectedTowerId = null;
   let hoveredCell = null;
+  let currentMap = createMapRuntime('kingsroad');
 
   function setConnectionMessage(text) { ui.connectionMessage.textContent = text; }
   function send(message) { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message)); }
@@ -326,6 +376,7 @@
         roomCode = msg.roomCode;
         myId = msg.me;
         state = msg.state;
+        currentMap = createMapRuntime(state.mapId || 'kingsroad');
         ui.roomCode.textContent = roomCode || '—';
         ui.roomInput.value = roomCode || ui.roomInput.value;
         ui.copyRoomBtn.disabled = !roomCode;
@@ -388,7 +439,7 @@
   }
 
   function canBuild(col, row) {
-    return col >= 0 && col < COLS && row >= 0 && row < ROWS && !pathCells.has(`${col},${row}`) && !towerAtCell(col, row);
+    return col >= 0 && col < COLS && row >= 0 && row < ROWS && !currentMap.pathCells.has(`${col},${row}`) && !towerAtCell(col, row);
   }
 
   function boardClick(event) {
@@ -495,38 +546,118 @@
     }
   }
 
+  function drawPixelRect(x, y, w, h, fill, stroke) {
+    ctx.fillStyle = fill;
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(Math.round(x) + 1, Math.round(y) + 1, Math.round(w) - 2, Math.round(h) - 2);
+    }
+  }
+
+  function drawPixelCircle(x, y, r, fill, stroke) {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.arc(Math.round(x), Math.round(y), Math.round(r), 0, Math.PI * 2);
+    ctx.fill();
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+
   function drawBackground() {
-    const sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, '#21314a');
-    sky.addColorStop(1, '#5f7b49');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#365027';
-    ctx.fillRect(0, H * 0.55, W, H * 0.45);
+    ctx.fillStyle = currentMap.id === 'highpass' ? '#7cc8ff' : '#6dcbff';
+    ctx.fillRect(0, 0, W, H * 0.42);
+    drawPixelRect(0, H * 0.42, W, H * 0.14, currentMap.id === 'highpass' ? '#b6ef88' : '#9ae36f');
+    drawPixelRect(0, H * 0.56, W, H * 0.44, currentMap.id === 'riverbend' ? '#4c9440' : '#4f9a3d');
+
+    for (let i = 0; i < 14; i++) {
+      const x = (i * 77) % W;
+      drawPixelRect(x, 42 + (i % 3) * 9, 34, 10, '#dff8ff');
+      drawPixelRect(x + 10, 34 + (i % 3) * 9, 22, 10, '#dff8ff');
+    }
+
     for (let row = 0; row < ROWS; row++) {
       for (let col = 0; col < COLS; col++) {
-        if (pathCells.has(`${col},${row}`)) continue;
-        ctx.fillStyle = (row + col) % 2 === 0 ? 'rgba(126,156,90,.18)' : 'rgba(96,131,72,.13)';
-        ctx.fillRect(col * CELL, row * CELL, CELL, CELL);
+        if (currentMap.pathCells.has(`${col},${row}`)) continue;
+        const x = col * CELL;
+        const y = row * CELL;
+        const grassA = currentMap.id === 'highpass' ? '#7bc35f' : currentMap.id === 'riverbend' ? '#68b252' : '#6cbb54';
+        const grassB = currentMap.id === 'highpass' ? '#70b154' : currentMap.id === 'riverbend' ? '#5ba34a' : '#63ab4c';
+        drawPixelRect(x, y, CELL, CELL, (row + col) % 2 === 0 ? grassA : grassB);
+        drawPixelRect(x + 6, y + 6, 8, 8, 'rgba(255,255,255,.08)');
+        drawPixelRect(x + CELL - 18, y + CELL - 18, 10, 10, 'rgba(0,0,0,.08)');
+      }
+    }
+
+    if (currentMap.id === 'kingsroad') {
+      for (const [gx, gy] of [[1,8],[4,8],[7,8],[11,1],[12,2],[14,8]]) {
+        const x = gx * CELL + 14;
+        const y = gy * CELL + 20;
+        drawPixelRect(x, y + 10, 18, 10, '#2c5d28');
+        drawPixelRect(x + 4, y, 10, 12, '#3f7731');
+      }
+      for (const [gx, gy] of [[5,1],[8,5],[15,8]]) {
+        drawPixelRect(gx * CELL + 12, gy * CELL + 18, 20, 20, '#a6a0b8', '#12091f');
+        drawPixelRect(gx * CELL + 18, gy * CELL + 8, 8, 10, '#c9c3d9', '#12091f');
+      }
+    } else if (currentMap.id === 'riverbend') {
+      for (const [gx, gy] of [[0,8],[1,8],[6,0],[7,0],[13,9],[14,9]]) {
+        drawPixelRect(gx * CELL + 6, gy * CELL + 16, CELL - 12, 24, '#4fa7d8', '#12091f');
+        drawPixelRect(gx * CELL + 12, gy * CELL + 22, CELL - 24, 10, '#9be7ff');
+      }
+      for (const [gx, gy] of [[9,0],[10,0],[9,9],[10,9],[15,6]]) {
+        const x = gx * CELL + 18;
+        const y = gy * CELL + 20;
+        drawPixelRect(x, y + 8, 14, 12, '#2c5d28');
+        drawPixelRect(x + 10, y, 14, 12, '#3f7731');
+      }
+    } else if (currentMap.id === 'highpass') {
+      for (const [gx, gy] of [[0,0],[1,0],[2,0],[12,9],[13,9],[15,0]]) {
+        drawPixelRect(gx * CELL + 8, gy * CELL + 10, CELL - 16, CELL - 20, '#8f8a9b', '#12091f');
+        drawPixelRect(gx * CELL + 18, gy * CELL + 18, 12, 10, '#c9c3d9');
+      }
+      for (const [gx, gy] of [[5,8],[6,8],[10,8],[11,8],[15,8]]) {
+        drawPixelRect(gx * CELL + 20, gy * CELL + 14, 8, 22, '#6f4f2c');
+        drawPixelRect(gx * CELL + 10, gy * CELL + 4, 28, 14, '#3f7731');
       }
     }
   }
 
   function tracePath() {
     ctx.beginPath();
-    ctx.moveTo(pathPoints[0].x, pathPoints[0].y);
-    for (let i = 1; i < pathPoints.length; i++) ctx.lineTo(pathPoints[i].x, pathPoints[i].y);
+    ctx.moveTo(currentMap.pathPoints[0].x, currentMap.pathPoints[0].y);
+    for (let i = 1; i < currentMap.pathPoints.length; i++) ctx.lineTo(currentMap.pathPoints[i].x, currentMap.pathPoints[i].y);
   }
 
   function drawPath() {
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = CELL * .88; tracePath(); ctx.stroke();
-    ctx.strokeStyle = '#8d7653'; ctx.lineWidth = CELL * .74; tracePath(); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,241,209,.10)'; ctx.lineWidth = CELL * .48; tracePath(); ctx.stroke();
-    const gate = pathPoints[pathPoints.length - 1];
-    ctx.fillStyle = '#6f5230'; ctx.fillRect(W - 54, gate.y - 65, 34, 130); ctx.fillRect(W - 20, gate.y - 65, 16, 130);
-    ctx.fillStyle = '#a78254'; ctx.fillRect(W - 54, gate.y - 18, 50, 36);
+    ctx.lineCap = 'butt';
+    ctx.lineJoin = 'miter';
+    ctx.strokeStyle = '#4f341d'; ctx.lineWidth = CELL * .92; tracePath(); ctx.stroke();
+    ctx.strokeStyle = '#b5844c'; ctx.lineWidth = CELL * .76; tracePath(); ctx.stroke();
+    ctx.strokeStyle = '#d9b56f'; ctx.lineWidth = CELL * .56; tracePath(); ctx.stroke();
+
+    for (let i = 0; i < currentMap.pathPoints.length - 1; i++) {
+      const a = currentMap.pathPoints[i];
+      const b = currentMap.pathPoints[i + 1];
+      const steps = 9;
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const x = a.x + (b.x - a.x) * t;
+        const y = a.y + (b.y - a.y) * t;
+        drawPixelRect(x - 4, y - 4, 8, 8, s % 2 ? '#8f663d' : '#c89b5e');
+      }
+    }
+
+    const gate = currentMap.pathPoints[currentMap.pathPoints.length - 1];
+    drawPixelRect(W - 60, gate.y - 84, 52, 168, '#615067', '#12091f');
+    drawPixelRect(W - 54, gate.y - 76, 12, 152, '#8c7d91');
+    drawPixelRect(W - 34, gate.y - 76, 16, 152, '#8c7d91');
+    drawPixelRect(W - 54, gate.y - 18, 36, 36, '#7f4e2a', '#12091f');
+    drawPixelRect(W - 58, gate.y - 94, 48, 12, '#b1a9c4', '#12091f');
   }
 
   function drawBuildPreview() {
@@ -537,20 +668,16 @@
     const x = col * CELL + CELL / 2;
     const y = row * CELL + CELL / 2;
     const stats = towerTypes[selectedBuild];
-    ctx.fillStyle = valid ? 'rgba(132,192,141,.18)' : 'rgba(212,106,94,.18)';
-    ctx.fillRect(col * CELL + 3, row * CELL + 3, CELL - 6, CELL - 6);
-    ctx.strokeStyle = valid ? 'rgba(132,192,141,.8)' : 'rgba(212,106,94,.8)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(col * CELL + 5, row * CELL + 5, CELL - 10, CELL - 10);
-    ctx.beginPath(); ctx.arc(x, y, stats.range, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,233,187,.05)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,233,187,.2)'; ctx.stroke();
+    drawPixelRect(col * CELL + 4, row * CELL + 4, CELL - 8, CELL - 8, valid ? 'rgba(121,210,138,.28)' : 'rgba(255,122,122,.24)', valid ? '#dbffd5' : '#ffd2d2');
+    ctx.beginPath(); ctx.arc(x, y, stats.range, 0, Math.PI * 2); ctx.strokeStyle = valid ? 'rgba(110,231,255,.35)' : 'rgba(255,122,122,.35)'; ctx.lineWidth = 2; ctx.stroke();
   }
 
   function drawSelectionRange() {
     const tower = state.towers.find(item => item.id === selectedTowerId);
     if (!tower) return;
     const stats = getTowerStats(tower);
-    ctx.beginPath(); ctx.arc(tower.x, tower.y, stats.range, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,233,187,.05)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,233,187,.28)'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.strokeStyle = '#fff1d1'; ctx.strokeRect(tower.col * CELL + 5, tower.row * CELL + 5, CELL - 10, CELL - 10);
+    ctx.beginPath(); ctx.arc(tower.x, tower.y, stats.range, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(255,240,163,.28)'; ctx.lineWidth = 2; ctx.stroke();
+    drawPixelRect(tower.col * CELL + 4, tower.row * CELL + 4, CELL - 8, CELL - 8, 'rgba(255,240,163,.07)', '#fff0a3');
   }
 
   function roundRect(context, x, y, width, height, radius) {
@@ -568,50 +695,127 @@
     for (const tower of state.towers) {
       const base = towerTypes[tower.type];
       const owner = state.players.find(player => player.id === tower.ownerId);
-      ctx.save(); ctx.translate(tower.x, tower.y);
-      ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(3, 17, 24, 11, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#503420'; roundRect(ctx, -24, -22, 48, 44, 11); ctx.fill();
-      ctx.strokeStyle = base.color; ctx.lineWidth = 3; roundRect(ctx, -22, -20, 44, 40, 9); ctx.stroke();
-      ctx.rotate(tower.angle || -Math.PI / 2);
-      ctx.fillStyle = base.barrel; roundRect(ctx, 4, -7, tower.type === 'ballista' ? 30 : 26, 14, 4); ctx.fill();
-      ctx.fillStyle = base.color; ctx.beginPath(); ctx.arc(0, 0, tower.type === 'ballista' ? 15 : 13, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-      ctx.fillStyle = normalizeColor(owner?.color);
-      ctx.beginPath(); ctx.arc(tower.x, tower.y - 25, 6, 0, Math.PI * 2); ctx.fill();
-      for (let i = 0; i < tower.level; i++) { ctx.fillStyle = base.color; ctx.beginPath(); ctx.arc(tower.x - 10 + i * 10, tower.y + 28, 3, 0, Math.PI * 2); ctx.fill(); }
+      const ownerColor = normalizeColor(owner?.color);
+      const x = tower.x;
+      const y = tower.y;
+      const angle = tower.angle || -Math.PI / 2;
+      const tipX = x + Math.cos(angle) * 18;
+      const tipY = y + Math.sin(angle) * 18;
+
+      drawPixelRect(x - 24, y + 16, 48, 8, 'rgba(0,0,0,.24)');
+      drawPixelRect(x - 22, y - 18, 44, 36, '#7b5c35', '#12091f');
+      drawPixelRect(x - 10, y - 28, 20, 10, ownerColor, '#12091f');
+
+      if (tower.type === 'archer') {
+        drawPixelRect(x - 18, y - 14, 36, 28, '#7dbb57', '#12091f');
+        drawPixelRect(x - 12, y - 10, 24, 18, '#5b8d3f');
+        drawPixelRect(x - 16, y - 22, 8, 12, '#caa56b', '#12091f');
+        drawPixelRect(x + 8, y - 22, 8, 12, '#caa56b', '#12091f');
+        drawPixelRect(x - 18, y - 26, 36, 6, '#e6d18b', '#12091f');
+        drawPixelRect((x + tipX) / 2 - 2, (y + tipY) / 2 - 8, 4, 16, '#8b5a2b');
+        drawPixelRect(tipX - 6, tipY - 2, 12, 4, '#f7e7b6', '#12091f');
+      } else if (tower.type === 'ballista') {
+        drawPixelRect(x - 18, y - 12, 36, 24, '#9f7848', '#12091f');
+        drawPixelRect(x - 8, y - 24, 16, 12, '#cf8a54', '#12091f');
+        drawPixelRect(x - 20, y - 4, 40, 8, '#6d4322', '#12091f');
+        drawPixelRect((x + tipX) / 2 - 10, (y + tipY) / 2 - 4, 20, 8, '#6d4322', '#12091f');
+        drawPixelRect(tipX - 10, tipY - 4, 20, 8, '#cf8a54', '#12091f');
+        drawPixelRect(tipX + (tipX > x ? 8 : -12), tipY - 2, 8, 4, '#f7e7b6', '#12091f');
+      } else if (tower.type === 'frostMage') {
+        drawPixelRect(x - 16, y - 14, 32, 28, '#7f8cff', '#12091f');
+        drawPixelRect(x - 8, y - 28, 16, 14, '#d7e7ff', '#12091f');
+        drawPixelRect(x - 20, y - 24, 40, 6, '#9eb4ff', '#12091f');
+        drawPixelRect(x - 4, y - 8, 8, 16, '#f7e7b6');
+        drawPixelRect((x + tipX) / 2 - 3, (y + tipY) / 2 - 10, 6, 20, '#5d6fb0');
+        drawPixelRect(tipX - 8, tipY - 8, 16, 16, '#dff7ff', '#12091f');
+        drawPixelRect(tipX - 4, tipY - 14, 8, 28, 'rgba(158,180,255,.65)');
+      } else if (tower.type === 'cinder') {
+        drawPixelRect(x - 18, y - 14, 36, 28, '#7a2f1d', '#12091f');
+        drawPixelRect(x - 12, y - 24, 24, 10, '#3d2b28', '#12091f');
+        drawPixelRect(x - 18, y - 4, 36, 12, '#a0462b', '#12091f');
+        drawPixelRect((x + tipX) / 2 - 6, (y + tipY) / 2 - 6, 12, 12, '#3d2b28', '#12091f');
+        drawPixelRect(tipX - 8, tipY - 8, 16, 16, '#ff8a4e', '#12091f');
+        drawPixelRect(tipX - 4, tipY - 18, 8, 10, '#ffd36a');
+        drawPixelRect(tipX - 2, tipY - 26, 4, 8, '#fff1b0');
+      }
+
+      for (let i = 0; i < tower.level; i++) drawPixelRect(x - 14 + i * 10, y + 26, 8, 8, '#fff0a3', '#12091f');
     }
   }
 
   function drawEnemies() {
     for (const enemy of state.enemies) {
-      ctx.save(); ctx.translate(enemy.x, enemy.y);
-      if (enemy.slowTimer > 0) { ctx.fillStyle = 'rgba(158,180,255,.18)'; ctx.beginPath(); ctx.arc(0, 0, enemy.radius + 8, 0, Math.PI * 2); ctx.fill(); }
-      if (enemy.burnTimer > 0) { ctx.fillStyle = 'rgba(228,121,90,.16)'; ctx.beginPath(); ctx.arc(0, 0, enemy.radius + 11, 0, Math.PI * 2); ctx.fill(); }
-      ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(2, enemy.radius * .72, enemy.radius * .92, enemy.radius * .42, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = enemy.color; ctx.beginPath(); ctx.arc(0, 0, enemy.radius, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = enemy.kind === 'warlord' ? 4 : 2; ctx.stroke();
-      ctx.restore();
-      const barW = enemy.radius * 2.2; const hpPct = Math.max(0, enemy.hp / enemy.maxHp);
-      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(enemy.x - barW / 2, enemy.y - enemy.radius - 11, barW, 5);
-      ctx.fillStyle = hpPct > .5 ? '#84c08d' : hpPct > .2 ? '#d9b15b' : '#d46a5e';
-      ctx.fillRect(enemy.x - barW / 2, enemy.y - enemy.radius - 11, barW * hpPct, 5);
+      const size = Math.max(14, enemy.radius * 1.5);
+      const x = enemy.x;
+      const y = enemy.y;
+      if (enemy.slowTimer > 0) drawPixelRect(x - size / 2 - 4, y - size / 2 - 4, size + 8, size + 8, 'rgba(158,180,255,.18)');
+      if (enemy.burnTimer > 0) drawPixelRect(x - size / 2 - 6, y - size / 2 - 6, size + 12, size + 12, 'rgba(228,121,90,.18)');
+      drawPixelRect(x - size / 2, y + size / 3, size, 6, 'rgba(0,0,0,.26)');
+
+      if (enemy.kind === 'raider') {
+        drawPixelRect(x - size / 2, y - size / 2, size, size, '#c76858', '#12091f');
+        drawPixelRect(x - size / 2 + 6, y - size / 2 - 6, size - 12, 8, '#6b3d2a', '#12091f');
+        drawPixelRect(x - size / 3, y - 2, 6, 6, '#fff4d8');
+        drawPixelRect(x + 2, y - 2, 6, 6, '#fff4d8');
+        drawPixelRect(x - 4, y + 8, 8, 4, '#6b3d2a');
+      } else if (enemy.kind === 'scout') {
+        drawPixelRect(x - size / 2, y - size / 2 + 2, size, size - 4, '#d9a55d', '#12091f');
+        drawPixelRect(x - size / 2 + 4, y - size / 2 - 8, size - 8, 8, '#f7d58b', '#12091f');
+        drawPixelRect(x - size / 3, y - 4, 4, 4, '#fff4d8');
+        drawPixelRect(x + 4, y - 4, 4, 4, '#fff4d8');
+        drawPixelRect(x - size / 2 - 6, y - 2, 8, 4, '#8f663d');
+        drawPixelRect(x + size / 2 - 2, y - 2, 8, 4, '#8f663d');
+      } else if (enemy.kind === 'brute') {
+        drawPixelRect(x - size / 2, y - size / 2, size, size + 4, '#7f8e97', '#12091f');
+        drawPixelRect(x - size / 2 + 2, y - size / 2 + 4, size - 4, 10, '#aeb7bc');
+        drawPixelRect(x - size / 2 + 4, y + 2, size - 8, 6, '#4a5560');
+        drawPixelRect(x - size / 3, y - 4, 6, 6, '#fff4d8');
+        drawPixelRect(x + 2, y - 4, 6, 6, '#fff4d8');
+        drawPixelRect(x - size / 2 - 8, y - 6, 8, size - 2, '#6f7788', '#12091f');
+      } else if (enemy.kind === 'warlock') {
+        drawPixelRect(x - size / 2, y - size / 2 + 4, size, size, '#8b69c8', '#12091f');
+        drawPixelRect(x - size / 2 + 2, y - size / 2 - 8, size - 4, 10, '#c8a2ff', '#12091f');
+        drawPixelRect(x - size / 4, y - 4, 6, 6, '#dff7ff');
+        drawPixelRect(x + 2, y - 4, 6, 6, '#dff7ff');
+        drawPixelRect(x - 8, y + 8, 16, 4, '#321f5b');
+        drawPixelRect(x - size / 2 - 4, y - 14, 8, 8, '#dff7ff');
+        drawPixelRect(x + size / 2 - 4, y - 14, 8, 8, '#dff7ff');
+      } else if (enemy.kind === 'warlord') {
+        drawPixelRect(x - size / 2 - 4, y - size / 2 - 4, size + 8, size + 12, '#b2473a', '#12091f');
+        drawPixelRect(x - size / 2 + 2, y - size / 2 - 12, size + 0, 10, '#f0bf68', '#12091f');
+        drawPixelRect(x - size / 2 + 6, y - size / 2 + 8, size - 12, 12, '#6f2323');
+        drawPixelRect(x - size / 4, y - 2, 8, 8, '#fff4d8');
+        drawPixelRect(x + 4, y - 2, 8, 8, '#fff4d8');
+        drawPixelRect(x - 10, y + 12, 20, 6, '#f0bf68');
+        drawPixelRect(x - size / 2 - 10, y - 8, 10, size + 4, '#7c2d2d', '#12091f');
+        drawPixelRect(x + size / 2, y - 8, 10, size + 4, '#7c2d2d', '#12091f');
+      }
+
+      const barW = Math.max(22, enemy.radius * 2.2);
+      const hpPct = Math.max(0, enemy.hp / enemy.maxHp);
+      drawPixelRect(x - barW / 2, y - enemy.radius - 14, barW, 6, '#221133', '#12091f');
+      drawPixelRect(x - barW / 2 + 1, y - enemy.radius - 13, (barW - 2) * hpPct, 4, hpPct > .5 ? '#84c08d' : hpPct > .2 ? '#f2c14e' : '#ff7a7a');
     }
   }
 
   function drawProjectiles() {
     for (const shot of state.projectiles) {
-      ctx.fillStyle = shot.color; ctx.shadowColor = shot.color; ctx.shadowBlur = 10;
-      ctx.beginPath(); ctx.arc(shot.x, shot.y, shot.radius, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      const size = Math.max(6, shot.radius * 2.2);
+      drawPixelRect(shot.x - size / 2, shot.y - size / 2, size, size, shot.color, '#12091f');
+      drawPixelRect(shot.x - 2, shot.y - 2, 4, 4, '#fff6d6');
     }
   }
 
   function drawPaused() {
     if (!state.kingdom.paused || state.kingdom.gameOver) return;
-    ctx.fillStyle = 'rgba(15,9,5,.56)'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#fff2d3'; ctx.textAlign = 'center'; ctx.font = '800 44px Georgia'; ctx.fillText('BATTLE PAUSED', W / 2, H / 2);
-    ctx.font = '500 17px Georgia'; ctx.fillStyle = '#dbc9a7'; ctx.fillText('Press P or click Resume', W / 2, H / 2 + 30);
+    ctx.fillStyle = 'rgba(18,9,33,.56)'; ctx.fillRect(0, 0, W, H);
+    drawPixelRect(W / 2 - 170, H / 2 - 48, 340, 96, '#3b2b6d', '#12091f');
+    ctx.fillStyle = '#fff2d3'; ctx.textAlign = 'center'; ctx.font = '900 34px Trebuchet MS'; ctx.fillText('BATTLE PAUSED', W / 2, H / 2 - 2);
+    ctx.font = '700 16px Trebuchet MS'; ctx.fillStyle = '#ffe59f'; ctx.fillText('PRESS P OR TAP RESUME', W / 2, H / 2 + 24);
   }
 
   function draw() {
+    ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, W, H);
     drawBackground(); drawPath(); drawBuildPreview(); drawSelectionRange(); drawTowers(); drawEnemies(); drawProjectiles(); drawPaused();
   }
